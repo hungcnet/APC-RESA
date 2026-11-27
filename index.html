@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guest Data Extractor Pro - Tổng hợp dữ liệu khách hàng vào Excel</title>
+
+  <!-- Favicon APC hiển thị trên tab trình duyệt (SVG vector sắc nét, không phụ thuộc tệp ngoài) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 244 244'%3E%3Cg transform='translate(0,42)'%3E%3Cpath d='M84 14 C110 14 121 34 108 54 L48 146 C22 146 11 126 24 106 Z' fill='%231BB6CE'/%3E%3Cpath d='M140 14 C166 14 177 34 164 54 L104 146 C78 146 67 126 80 106 Z' fill='%23F05A28'/%3E%3Cpath d='M196 14 C222 14 233 34 220 54 L160 146 C134 146 123 126 136 106 Z' fill='%23009E91'/%3E%3Ctext x='64' y='102' text-anchor='middle' fill='%23FFFFFF' font-family='Arial Black,sans-serif' font-weight='900' font-style='italic' font-size='68'%3EA%3C/text%3E%3Ctext x='122' y='102' text-anchor='middle' fill='%23FFFFFF' font-family='Arial Black,sans-serif' font-weight='900' font-style='italic' font-size='68'%3EP%3C/text%3E%3Ctext x='179' y='103' text-anchor='middle' fill='%23FFFFFF' font-family='Arial Black,sans-serif' font-weight='900' font-style='italic' font-size='68'%3EC%3C/text%3E%3C/g%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        }
+      }
+    };
+
+    // Khôi phục giao diện Sáng/Tối ngay trước khi hiển thị để tránh nháy màn hình
+    (function () {
+      const savedTheme = localStorage.getItem('gemini_guest_extractor_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+
+  <!-- ExcelJS: Đọc file mẫu & tạo file mới khi không dùng mẫu -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+
+  <!-- JSZip: Ghi trực tiếp vào cấu trúc XML của file Excel mẫu & đọc file PowerPoint (.pptx) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Mammoth.js: Đọc văn bản từ file Word (.docx) ngay trên trình duyệt -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
+  <!-- SheetJS (xlsx): Đọc dữ liệu đầu vào từ mọi file Excel (.xlsx, .xls, .csv) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Ẩn nút con mắt hiện mật khẩu mặc định của trình duyệt (Edge/IE) trên ô API Key */
+    #api-key-input::-ms-reveal,
+    #api-key-input::-ms-clear {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal (Không dùng alert/confirm trình duyệt) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 transform transition-all">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modal-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">Xác nhận thao tác</h3>
+          <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-400 mt-1">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="modal-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition">Hủy bỏ</button>
+        <button id="modal-confirm" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition shadow-sm">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 backdrop-blur-md transition-colors duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- APC Logo Light Mode (Vector SVG) -->
+        <div class="h-11 px-2 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center shrink-0 dark:hidden">
+          <svg viewBox="0 0 244 160" class="h-9 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="APC Logo">
+            <defs>
+              <path id="apc-bar-light" d="M 84 14 C 110 14 121 34 108 54 L 48 146 C 22 146 11 126 24 106 Z" />
+              <clipPath id="apc-clip-l1"><use href="#apc-bar-light" /></clipPath>
+              <clipPath id="apc-clip-l2"><use href="#apc-bar-light" transform="translate(56, 0)" /></clipPath>
+              <clipPath id="apc-clip-l3"><use href="#apc-bar-light" transform="translate(112, 0)" /></clipPath>
+            </defs>
+
+            <!-- Bar 1: Cyan + A -->
+            <use href="#apc-bar-light" fill="#1BB6CE" />
+            <g clip-path="url(#apc-clip-l1)">
+              <text x="64" y="102" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">A</text>
+            </g>
+
+            <!-- Bar 2: Orange + P -->
+            <use href="#apc-bar-light" transform="translate(56, 0)" fill="#F05A28" />
+            <g clip-path="url(#apc-clip-l2)">
+              <text x="122" y="102" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">P</text>
+            </g>
+
+            <!-- Bar 3: Teal + C -->
+            <use href="#apc-bar-light" transform="translate(112, 0)" fill="#009E91" />
+            <g clip-path="url(#apc-clip-l3)">
+              <text x="179" y="103" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">C</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- APC Logo Dark Mode (Vector SVG kèm chữ CORPORATION màu xám bạc) -->
+        <div class="hidden dark:flex h-12 px-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 shadow-sm items-center justify-center shrink-0">
+          <svg viewBox="0 0 244 196" class="h-10 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="APC Corporation Logo Dark">
+            <defs>
+              <path id="apc-bar-dark" d="M 84 12 C 110 12 121 32 108 52 L 48 144 C 22 144 11 124 24 104 Z" />
+              <clipPath id="apc-clip-d1"><use href="#apc-bar-dark" /></clipPath>
+              <clipPath id="apc-clip-d2"><use href="#apc-bar-dark" transform="translate(56, 0)" /></clipPath>
+              <clipPath id="apc-clip-d3"><use href="#apc-bar-dark" transform="translate(112, 0)" /></clipPath>
+            </defs>
+
+            <!-- Bar 1: Cyan + A -->
+            <use href="#apc-bar-dark" fill="#1BB6CE" />
+            <g clip-path="url(#apc-clip-d1)">
+              <text x="64" y="100" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">A</text>
+            </g>
+
+            <!-- Bar 2: Orange + P -->
+            <use href="#apc-bar-dark" transform="translate(56, 0)" fill="#F05A28" />
+            <g clip-path="url(#apc-clip-d2)">
+              <text x="122" y="100" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">P</text>
+            </g>
+
+            <!-- Bar 3: Teal + C -->
+            <use href="#apc-bar-dark" transform="translate(112, 0)" fill="#009E91" />
+            <g clip-path="url(#apc-clip-d3)">
+              <text x="179" y="101" text-anchor="middle" fill="#FFFFFF" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-style="italic" font-size="68">C</text>
+            </g>
+
+            <!-- CORPORATION (Grey / Silver) -->
+            <text x="122" y="180" text-anchor="middle" fill="#9CA3AF" font-family="'Inter', 'Arial', sans-serif" font-weight="500" font-size="18.5" letter-spacing="6.5">CORPORATION</text>
+          </svg>
+        </div>
+
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">Guest Data Extractor Pro</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tổng hợp dữ liệu khách đa nguồn (PDF, Ảnh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) vào Excel chuẩn định dạng</p>
+        </div>
+      </div>
+
+      <!-- Theme Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          title="Chuyển giao diện Sáng / Tối"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-400 border border-slate-200 dark:border-slate-700 transition shrink-0"
+        >
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Top Grid: Step 1 (Excel Template) & Step 2 (Multi-source Data) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- STEP 1: EXCEL TEMPLATE UPLOAD & MAPPING -->
+      <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col transition-colors duration-200">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 font-bold text-xs flex items-center justify-center">1</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">File Excel mẫu (.xlsx)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Giữ nguyên 100% font, màu sắc, đường viền gốc</p>
+            </div>
+          </div>
+          <button id="clear-template-btn" class="hidden text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 font-medium px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+            Gỡ mẫu
+          </button>
+        </div>
+
+        <!-- Excel Dropzone -->
+        <label
+          id="excel-dropzone"
+          for="excel-input"
+          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 rounded-2xl p-6 cursor-pointer transition text-center group"
+        >
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition flex items-center justify-center mb-2.5">
+            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Kéo thả hoặc chọn file Excel mẫu</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Hỗ trợ định dạng <span class="font-medium text-slate-700 dark:text-slate-200">.xlsx</span></p>
+          <input id="excel-input" type="file" accept=".xlsx" class="hidden" />
+        </label>
+
+        <!-- Loaded Excel Info -->
+        <div id="excel-info-card" class="hidden mt-4 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="file-check-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+              <span id="excel-filename" class="text-sm font-semibold text-emerald-900 dark:text-emerald-200 truncate">GuestList.xlsx</span>
+            </div>
+            <span id="excel-stats-badge" class="text-xs font-medium bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full shrink-0">0 cột</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block text-emerald-800 dark:text-emerald-300 font-medium mb-1">Sheet dữ liệu:</label>
+              <select id="sheet-select" class="w-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2 py-1.5 text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div>
+              <label class="block text-emerald-800 dark:text-emerald-300 font-medium mb-1">Dòng bắt đầu ghi:</label>
+              <input id="start-row-input" type="number" min="2" value="2" class="w-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2 py-1.5 text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Country Database (posdb_country.xlsx) -->
+        <div class="mt-4 p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="globe-2" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+              <span class="text-xs font-bold text-indigo-950 dark:text-indigo-200 truncate">Database Quốc tịch (posdb_country.xlsx)</span>
+            </div>
+            <button id="clear-country-db-btn" type="button" class="hidden text-[11px] text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 font-medium px-1.5 py-0.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+              Xóa DB
+            </button>
+          </div>
+          <p id="country-db-status" class="text-[11px] text-slate-600 dark:text-slate-400">
+            Chưa nạp file Database (đang dùng chuẩn mẫu mặc định).
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <label for="country-db-input" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700/70 rounded-lg transition shadow-xs">
+              <i data-lucide="database" class="w-3.5 h-3.5"></i>
+              <span>Nạp posdb_country.xlsx</span>
+              <input id="country-db-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button id="reapply-country-db-btn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white rounded-lg transition shadow-xs">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>Chuẩn hóa lại bảng</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Target Fields Mapping (7 trường chuẩn mặc định) -->
+        <div class="mt-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Các trường trích xuất & khớp cột</span>
+            <span class="text-[11px] text-slate-400 dark:text-slate-500">Không tự thêm cột mới</span>
+          </div>
+
+          <div id="mapping-list" class="space-y-2 text-xs flex-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: MULTI-SOURCE DATA INPUT -->
+      <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col transition-colors duration-200">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 font-bold text-xs flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Nguồn dữ liệu khách hàng (Tổng hợp đa nguồn)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Kéo thả nhiều file cùng lúc hoặc dán trực tiếp văn bản / ảnh chụp màn hình</p>
+            </div>
+          </div>
+          <button id="clear-sources-btn" class="hidden text-xs text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+            Xóa tất cả nguồn
+          </button>
+        </div>
+
+        <!-- Multi-file Dropzone -->
+        <label
+          id="source-dropzone"
+          for="source-files-input"
+          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 rounded-2xl p-5 cursor-pointer transition text-center group"
+        >
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 group-hover:scale-105 transition flex items-center justify-center mb-2">
+            <i data-lucide="files" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Kéo thả nhiều file: PDF, Ảnh, Word, Excel, PowerPoint, Outlook Email, File nén</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hỗ trợ <span class="font-medium">.pdf, .jpg, .png, .docx, .xlsx, .xls, .pptx, .msg, .zip, .7z, .rar</span> hoặc nhấn <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200">Ctrl + V</kbd> dán ảnh</p>
+          <input id="source-files-input" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.xls,.csv,.pptx,.msg,.txt,.zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.xz" class="hidden" />
+        </label>
+
+        <!-- Attached Files & Pasted Screenshots Queue -->
+        <div id="source-queue-wrapper" class="hidden mt-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Tệp & ảnh đã đưa vào hàng đợi (<span id="source-count">0</span>)</span>
+          </div>
+          <div id="source-queue-list" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
+            <!-- Queue chips rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Quick Paste Area for Email / Messages / Screenshots -->
+        <div class="mt-4 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="paste-text-input" class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+              Dán nhanh nội dung Email / Tin nhắn / Danh sách text (hoặc Ctrl+V ảnh vào đây)
+            </label>
+            <button id="clear-text-btn" type="button" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">Xóa chữ</button>
+          </div>
+          <textarea
+            id="paste-text-input"
+            rows="4"
+            placeholder="Dán nội dung email booking, tin nhắn Zalo/WhatsApp chứa thông tin hộ chiếu khách hàng vào đây...&#10;Mẹo: Bạn có thể chụp màn hình rồi nhấn Ctrl + V trực tiếp vào ô này để đính kèm ảnh!"
+            class="w-full flex-1 p-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500 dark:text-indigo-400 shrink-0"></i>
+            <span>Chuẩn hóa tự động: <strong class="text-slate-700 dark:text-slate-200">dd/MM/yyyy</strong>, Tên <strong class="text-slate-700 dark:text-slate-200">IN HOA</strong>, Quốc gia chuẩn</span>
+          </div>
+
+          <button
+            id="extract-btn"
+            type="button"
+            class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-200 dark:shadow-indigo-950/60 hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span id="extract-btn-text">Phân tích & Tổng hợp bằng AI</span>
+          </button>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div id="progress-box" class="hidden mt-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 flex items-center gap-3">
+          <svg class="animate-spin h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span id="progress-status" class="text-xs font-medium text-indigo-800 dark:text-indigo-300">Đang gửi dữ liệu tới Gemini AI để trích xuất...</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- STEP 3: INTERACTIVE REVIEW TABLE & EXPORT -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors duration-200">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400 font-bold text-xs flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+              Kiểm tra, chỉnh sửa & Xuất file Excel
+              <span id="guest-count-badge" class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0 khách</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Nhấp trực tiếp vào bất kỳ ô nào bên dưới để chỉnh sửa trước khi xuất file</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="add-row-btn"
+            type="button"
+            class="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5"
+          >
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Thêm dòng
+          </button>
+
+          <button
+            id="clear-table-btn"
+            type="button"
+            class="px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl transition flex items-center gap-1.5"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Xóa bảng
+          </button>
+
+          <button
+            id="export-excel-btn"
+            type="button"
+            class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-xl shadow-sm shadow-emerald-200 dark:shadow-emerald-950/60 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Xuất file Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Table Container -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[900px]">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+              <th class="py-3 px-3 w-12 text-center">STT</th>
+              <th class="py-3 px-3 min-w-[200px]">Full Name</th>
+              <th class="py-3 px-3 w-28">Gender</th>
+              <th class="py-3 px-3 w-32">DOB (dd/MM/yyyy)</th>
+              <th class="py-3 px-3 w-36">ID / Passport</th>
+              <th class="py-3 px-3 w-32">Date issue</th>
+              <th class="py-3 px-3 w-32">Visa valid</th>
+              <th class="py-3 px-3 w-36">National</th>
+              <th class="py-3 px-3 w-32">Nguồn (chỉ xem)</th>
+              <th class="py-3 px-2 w-12 text-center">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="guests-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+            <!-- Empty state rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Hint -->
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>Cột <strong class="text-slate-700 dark:text-slate-200">"Nguồn (chỉ xem)"</strong> chỉ hiển thị để bạn đối chiếu và sẽ <strong class="text-slate-700 dark:text-slate-200">không</strong> được xuất vào file Excel.</span>
+        <span id="export-mode-hint" class="font-medium text-slate-600 dark:text-slate-300">Chưa có file mẫu: sẽ tự tạo file Excel mới khi xuất.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer: Cấu hình Gemini API Key -->
+  <footer class="bg-white dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 mt-auto transition-colors duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+        <span>Cấu hình <strong class="text-slate-700 dark:text-slate-200">Gemini API Key</strong> (chỉ lưu cục bộ trên trình duyệt của bạn)</span>
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="relative flex-1 sm:w-72 md:w-80">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </div>
+          <input
+            id="api-key-input"
+            type="password"
+            autocomplete="off"
+            placeholder="Gemini API Key (tự lưu trên máy)..."
+            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition"
+          />
+        </div>
+        <button
+          id="save-key-btn"
+          type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-xl transition shrink-0 shadow-sm"
+        >
+          Lưu Key
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * GUEST DATA EXTRACTOR PRO - CORE APPLICATION LOGIC
+     * =========================================================================
+     */
+
+    // 7 trường dữ liệu chuẩn mặc định theo yêu cầu người dùng
+    const STANDARD_FIELDS = [
+      { key: 'fullName',  label: 'Full Name',      keywords: ['full name', 'fullname', 'name', 'họ tên', 'họ và tên', 'guest name', 'passenger'], enabled: true },
+      { key: 'gender',    label: 'Gender',         keywords: ['gender', 'sex', 'giới tính'], enabled: true },
+      { key: 'dob',       label: 'DOB',            keywords: ['dob', 'date of birth', 'birthday', 'ngày sinh', 'birth'], enabled: true },
+      { key: 'passport',  label: 'ID / Passport',  keywords: ['id / passport', 'passport', 'id', 'cccd', 'cmnd', 'hộ chiếu'], enabled: true },
+      { key: 'dateIssue', label: 'Date issue',     keywords: ['date issue', 'date of issue', 'issue date', 'ngày cấp', 'issue'], enabled: false },
+      { key: 'visaValid', label: 'Visa valid',     keywords: ['visa valid', 'valid until', 'expiry', 'date of expiry', 'hạn visa', 'hết hạn', 'valid'], enabled: false },
+      { key: 'national',  label: 'National',       keywords: ['national', 'nationality', 'quốc tịch', 'country'], enabled: true },
+    ];
+
+    const COUNTRY_DB_STORAGE_KEY = 'gemini_guest_extractor_country_db_v1';
+
+    // Cầu nối đồng nghĩa (ISO-2, ISO-3, tên tiếng Anh, quốc tịch) giúp khớp chính xác vào posdb_country.xlsx
+    const COUNTRY_ALIAS_GROUPS = [
+      ['PH', 'PHL', 'PHILIPPINE', 'PHILIPPINES', 'FILIPINO', 'FILIPINA', 'REPUBLIC OF THE PHILIPPINES'],
+      ['VN', 'VNM', 'VIETNAM', 'VIET NAM', 'VIETNAMESE'],
+      ['JP', 'JPN', 'JAPAN', 'JAPANESE'],
+      ['BH', 'BHR', 'BAHRAIN', 'BAHRAINI', 'KINGDOM OF BAHRAIN'],
+      ['KR', 'KOR', 'KOREA', 'SOUTH KOREA', 'KOREAN', 'REPUBLIC OF KOREA'],
+      ['CN', 'CHN', 'CHINA', 'CHINESE', 'PRC'],
+      ['TW', 'TWN', 'TAIWAN', 'TAIWANESE'],
+      ['HK', 'HKG', 'HONG KONG', 'HONGKONG'],
+      ['SG', 'SGP', 'SINGAPORE', 'SINGAPOREAN'],
+      ['MY', 'MYS', 'MALAYSIA', 'MALAYSIAN'],
+      ['TH', 'THA', 'THAILAND', 'THAI'],
+      ['ID', 'IDN', 'INDONESIA', 'INDONESIAN'],
+      ['LA', 'LAO', 'LAOS', 'LAOTIAN'],
+      ['KH', 'KHM', 'CAMBODIA', 'CAMBODIAN'],
+      ['MM', 'MMR', 'MYANMAR', 'BURMA', 'BURMESE'],
+      ['BN', 'BRN', 'BRUNEI', 'BRUNEIAN'],
+      ['IN', 'IND', 'INDIA', 'INDIAN'],
+      ['AU', 'AUS', 'AUSTRALIA', 'AUSTRALIAN'],
+      ['NZ', 'NZL', 'NEW ZEALAND', 'NEW ZEALANDER'],
+      ['US', 'USA', 'UNITED STATES', 'UNITED STATES OF AMERICA', 'AMERICA', 'AMERICAN'],
+      ['GB', 'GBR', 'UK', 'UNITED KINGDOM', 'BRITAIN', 'GREAT BRITAIN', 'BRITISH', 'ENGLAND', 'ENGLISH'],
+      ['CA', 'CAN', 'CANADA', 'CANADIAN'],
+      ['FR', 'FRA', 'FRANCE', 'FRENCH'],
+      ['DE', 'DEU', 'GERMANY', 'GERMAN'],
+      ['IT', 'ITA', 'ITALY', 'ITALIAN'],
+      ['ES', 'ESP', 'SPAIN', 'SPANISH'],
+      ['PT', 'PRT', 'PORTUGAL', 'PORTUGUESE'],
+      ['NL', 'NLD', 'NETHERLAND', 'NETHERLANDS', 'THE NETHERLAND', 'THE NETHERLANDS', 'HOLLAND', 'DUTCH'],
+      ['BE', 'BEL', 'BELGIUM', 'BELGIAN'],
+      ['CH', 'CHE', 'SWITZERLAND', 'SWISS'],
+      ['AT', 'AUT', 'AUSTRIA', 'AUSTRIAN'],
+      ['SE', 'SWE', 'SWEDEN', 'SWEDISH'],
+      ['NO', 'NOR', 'NORWAY', 'NORWEGIAN'],
+      ['DK', 'DNK', 'DENMARK', 'DANISH'],
+      ['FI', 'FIN', 'FINLAND', 'FINNISH'],
+      ['IE', 'IRL', 'IRELAND', 'IRISH'],
+      ['PL', 'POL', 'POLAND', 'POLISH'],
+      ['CZ', 'CZE', 'CZECH', 'CZECHIA', 'CZECH REPUBLIC'],
+      ['RU', 'RUS', 'RUSSIA', 'RUSSIAN', 'RUSSIAN FEDERATION'],
+      ['UA', 'UKR', 'UKRAINE', 'UKRAINIAN'],
+      ['TR', 'TUR', 'TURKEY', 'TURKIYE', 'TURKISH'],
+      ['IL', 'ISR', 'ISRAEL', 'ISRAELI'],
+      ['AE', 'ARE', 'UAE', 'UNITED ARAB EMIRATES', 'EMIRATI'],
+      ['SA', 'SAU', 'SAUDI ARABIA', 'SAUDI'],
+      ['QA', 'QAT', 'QATAR', 'QATARI'],
+      ['KW', 'KWT', 'KUWAIT', 'KUWAITI'],
+      ['OM', 'OMN', 'OMAN', 'OMANI'],
+      ['BR', 'BRA', 'BRAZIL', 'BRAZILIAN'],
+      ['MX', 'MEX', 'MEXICO', 'MEXICAN'],
+      ['AR', 'ARG', 'ARGENTINA', 'ARGENTINIAN'],
+      ['ZA', 'ZAF', 'SOUTH AFRICA', 'SOUTH AFRICAN'],
+      ['EG', 'EGY', 'EGYPT', 'EGYPTIAN'],
+    ];
+
+    // Trạng thái ứng dụng tập trung
+    const state = {
+      apiKey: localStorage.getItem('gemini_guest_extractor_key') || '',
+      // Country Database (posdb_country.xlsx)
+      countryDb: [],       // [{ code, national }]
+      countryDbName: '',
+      // Excel template state
+      templateFile: null,
+      templateArrayBuffer: null,
+      templateWorkbook: null,
+      selectedSheetName: '',
+      headerRowIndex: 1,
+      startRowIndex: 2,
+      templateColumns: [], // [{ colNumber, header }]
+      sttColNumber: null,
+      fieldMapping: {},    // { fieldKey: colNumber | '' }
+      // Multi-source input queue
+      sourceItems: [],     // [{ id, type, name, mimeType, base64?, text?, previewUrl? }]
+      // Extracted guest records
+      guests: [],          // [{ fullName, gender, dob, passport, dateIssue, visaValid, national, source }]
+      isExtracting: false,
+    };
+
+    // DOM Elements
+    const el = {
+      apiKeyInput: document.getElementById('api-key-input'),
+      saveKeyBtn: document.getElementById('save-key-btn'),
+      themeToggleBtn: document.getElementById('theme-toggle-btn'),
+      excelDropzone: document.getElementById('excel-dropzone'),
+      excelInput: document.getElementById('excel-input'),
+      excelInfoCard: document.getElementById('excel-info-card'),
+      excelFilename: document.getElementById('excel-filename'),
+      excelStatsBadge: document.getElementById('excel-stats-badge'),
+      sheetSelect: document.getElementById('sheet-select'),
+      startRowInput: document.getElementById('start-row-input'),
+      clearTemplateBtn: document.getElementById('clear-template-btn'),
+      countryDbInput: document.getElementById('country-db-input'),
+      countryDbStatus: document.getElementById('country-db-status'),
+      clearCountryDbBtn: document.getElementById('clear-country-db-btn'),
+      reapplyCountryDbBtn: document.getElementById('reapply-country-db-btn'),
+      mappingList: document.getElementById('mapping-list'),
+      sourceDropzone: document.getElementById('source-dropzone'),
+      sourceFilesInput: document.getElementById('source-files-input'),
+      sourceQueueWrapper: document.getElementById('source-queue-wrapper'),
+      sourceQueueList: document.getElementById('source-queue-list'),
+      sourceCount: document.getElementById('source-count'),
+      clearSourcesBtn: document.getElementById('clear-sources-btn'),
+      pasteTextInput: document.getElementById('paste-text-input'),
+      clearTextBtn: document.getElementById('clear-text-btn'),
+      extractBtn: document.getElementById('extract-btn'),
+      extractBtnText: document.getElementById('extract-btn-text'),
+      progressBox: document.getElementById('progress-box'),
+      progressStatus: document.getElementById('progress-status'),
+      guestCountBadge: document.getElementById('guest-count-badge'),
+      guestsTableBody: document.getElementById('guests-table-body'),
+      addRowBtn: document.getElementById('add-row-btn'),
+      clearTableBtn: document.getElementById('clear-table-btn'),
+      exportExcelBtn: document.getElementById('export-excel-btn'),
+      exportModeHint: document.getElementById('export-mode-hint'),
+      toastContainer: document.getElementById('toast-container'),
+      confirmModal: document.getElementById('confirm-modal'),
+      modalTitle: document.getElementById('modal-title'),
+      modalMessage: document.getElementById('modal-message'),
+      modalCancel: document.getElementById('modal-cancel'),
+      modalConfirm: document.getElementById('modal-confirm'),
+    };
+
+    // =========================================================================
+    // INITIALIZATION & EVENT BINDINGS
+    // =========================================================================
+    function init() {
+      // Khôi phục API Key đã lưu trên trình duyệt
+      if (state.apiKey) {
+        el.apiKeyInput.value = state.apiKey;
+      }
+
+      // Lưu API Key
+      el.saveKeyBtn.addEventListener('click', () => {
+        const key = el.apiKeyInput.value.trim();
+        state.apiKey = key;
+        if (key) {
+          localStorage.setItem('gemini_guest_extractor_key', key);
+          showToast('Đã lưu Gemini API Key an toàn trên trình duyệt của bạn.', 'success');
+        } else {
+          localStorage.removeItem('gemini_guest_extractor_key');
+          showToast('Đã xóa Gemini API Key khỏi trình duyệt.', 'info');
+        }
+      });
+
+      // Chuyển đổi giao diện Sáng / Tối (Dark Mode)
+      el.themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('gemini_guest_extractor_theme', isDark ? 'dark' : 'light');
+      });
+
+      // Bước 1: File Excel mẫu (.xlsx)
+      setupDropzone(el.excelDropzone, (files) => {
+        if (files.length > 0) handleExcelTemplateUpload(files[0]);
+      });
+      el.excelInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleExcelTemplateUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      el.sheetSelect.addEventListener('change', () => {
+        parseTemplateSheet(el.sheetSelect.value);
+      });
+      el.startRowInput.addEventListener('change', () => {
+        const val = parseInt(el.startRowInput.value, 10);
+        state.startRowIndex = (!isNaN(val) && val >= 2) ? val : 2;
+        el.startRowInput.value = state.startRowIndex;
+      });
+      el.clearTemplateBtn.addEventListener('click', clearExcelTemplate);
+
+      // Bước 1b: Database Quốc tịch (posdb_country.xlsx)
+      el.countryDbInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleCountryDbUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      el.clearCountryDbBtn.addEventListener('click', () => {
+        state.countryDb = [];
+        state.countryDbName = '';
+        localStorage.removeItem(COUNTRY_DB_STORAGE_KEY);
+        updateCountryDbUI();
+        showToast('Đã xóa Database Quốc tịch khỏi trình duyệt.', 'info');
+      });
+      el.reapplyCountryDbBtn.addEventListener('click', () => {
+        if (state.guests.length === 0) {
+          showToast('Bảng hiện chưa có dữ liệu khách để chuẩn hóa.', 'info');
+          return;
+        }
+        let changed = 0;
+        state.guests.forEach(g => {
+          const updated = normalizeNational(g.national);
+          if (updated !== g.national) {
+            g.national = updated;
+            changed++;
+          }
+        });
+        renderGuestsTable();
+        showToast(
+          changed > 0
+            ? `Đã chuẩn hóa lại cột National cho ${changed} dòng theo Database.`
+            : 'Tất cả cột National trong bảng đã khớp đúng chuẩn Database.',
+          'success'
+        );
+      });
+
+      // Bước 2: Nguồn dữ liệu đa định dạng & dán ảnh Ctrl+V
+      setupDropzone(el.sourceDropzone, (files) => handleSourceFiles(files));
+      el.sourceFilesInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleSourceFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+      el.clearSourcesBtn.addEventListener('click', () => {
+        state.sourceItems.forEach(item => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        });
+        state.sourceItems = [];
+        renderSourceQueue();
+        showToast('Đã xóa toàn bộ nguồn dữ liệu trong hàng đợi.', 'info');
+      });
+      el.clearTextBtn.addEventListener('click', () => {
+        el.pasteTextInput.value = '';
+      });
+      document.addEventListener('paste', handleGlobalPaste);
+
+      // Nút chạy AI trích xuất
+      el.extractBtn.addEventListener('click', runAIExtraction);
+
+      // Bước 3: Bảng kiểm tra & Xuất Excel
+      el.addRowBtn.addEventListener('click', () => {
+        state.guests.push({
+          fullName: '',
+          gender: '',
+          dob: '',
+          passport: '',
+          dateIssue: '',
+          visaValid: '',
+          national: '',
+          source: 'Nhập tay',
+        });
+        renderGuestsTable();
+      });
+
+      el.clearTableBtn.addEventListener('click', () => {
+        if (state.guests.length === 0) return;
+        showConfirmModal(
+          'Xóa toàn bộ bảng dữ liệu?',
+          `Bạn có chắc chắn muốn xóa toàn bộ ${state.guests.length} khách hàng đang có trên bảng không?`,
+          () => {
+            state.guests = [];
+            renderGuestsTable();
+            showToast('Đã làm trống bảng dữ liệu.', 'info');
+          }
+        );
+      });
+
+      el.exportExcelBtn.addEventListener('click', exportToExcel);
+
+      // Khởi tạo giao diện ban đầu
+      loadCountryDbFromStorage();
+      renderMappingList();
+      renderGuestsTable();
+      updateExportModeHint();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // COUNTRY DATABASE (posdb_country.xlsx) & NATIONALITY NORMALIZER
+    // =========================================================================
+    function loadCountryDbFromStorage() {
+      try {
+        const raw = localStorage.getItem(COUNTRY_DB_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
+            state.countryDb = parsed.entries;
+            state.countryDbName = parsed.name || 'posdb_country.xlsx';
+          }
+        }
+      } catch (err) {
+        console.warn('Không thể đọc Country DB từ localStorage:', err);
+      }
+      updateCountryDbUI();
+    }
+
+    function updateCountryDbUI() {
+      if (state.countryDb.length > 0) {
+        const sample = state.countryDb
+          .slice(0, 3)
+          .map(e => `${e.code || '?'}→${e.national}`)
+          .join(', ');
+        el.countryDbStatus.innerHTML = `<span class="text-indigo-700 dark:text-indigo-300 font-semibold">Đã nạp ${state.countryDb.length} quốc gia</span> từ <strong>${escapeHtml(state.countryDbName)}</strong> <span class="text-slate-400">(${escapeHtml(sample)}...)</span>`;
+        el.clearCountryDbBtn.classList.remove('hidden');
+        el.reapplyCountryDbBtn.classList.remove('hidden');
+      } else {
+        el.countryDbStatus.textContent = 'Chưa nạp file Database (đang dùng chuẩn mẫu mặc định).';
+        el.clearCountryDbBtn.classList.add('hidden');
+        el.reapplyCountryDbBtn.classList.add('hidden');
+      }
+    }
+
+    async function handleCountryDbUpload(file) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+        if (!rows || rows.length === 0) {
+          throw new Error('File Database không có dữ liệu.');
+        }
+
+        // Tự động tìm dòng tiêu đề chứa cột code & National
+        let headerIdx = -1;
+        let codeCol = 0;
+        let natCol = 1;
+
+        for (let r = 0; r < Math.min(rows.length, 10); r++) {
+          const cells = rows[r].map(c => String(c || '').trim().toLowerCase());
+          const foundCode = cells.findIndex(c => c === 'code' || c === 'country_code' || c === 'country code' || c === 'iso' || c === 'ma' || c === 'mã');
+          const foundNat = cells.findIndex(c => c === 'national' || c === 'nationality' || c === 'country' || c === 'country_name' || c === 'name' || c === 'quốc tịch');
+          if (foundCode >= 0 && foundNat >= 0 && foundCode !== foundNat) {
+            headerIdx = r;
+            codeCol = foundCode;
+            natCol = foundNat;
+            break;
+          }
+        }
+
+        const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+        const entries = [];
+        for (let r = startRow; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          const code = String(row[codeCol] || '').trim().toUpperCase();
+          const national = String(row[natCol] || '').trim().toUpperCase();
+          if (!national) continue;
+          // Bỏ qua dòng tiêu đề nếu không phát hiện ở bước trên
+          if (r === 0 && (code === 'CODE' || national === 'NATIONAL' || national === 'NATIONALITY')) continue;
+          entries.push({ code, national });
+        }
+
+        if (entries.length === 0) {
+          throw new Error('Không tìm thấy cặp dữ liệu (code, National) hợp lệ trong file.');
+        }
+
+        state.countryDb = entries;
+        state.countryDbName = file.name;
+        localStorage.setItem(COUNTRY_DB_STORAGE_KEY, JSON.stringify({ name: file.name, entries }));
+        updateCountryDbUI();
+
+        // Tự động chuẩn hóa ngay bảng khách hiện có (nếu có)
+        if (state.guests.length > 0) {
+          state.guests.forEach(g => {
+            g.national = normalizeNational(g.national);
+          });
+          renderGuestsTable();
+        }
+
+        showToast(`Đã nạp và lưu ${entries.length} quốc gia từ "${file.name}".`, 'success');
+      } catch (err) {
+        console.error('Lỗi đọc file Country DB:', err);
+        showToast('Không thể đọc file Database Quốc tịch: ' + err.message, 'error');
+      }
+    }
+
+    function cleanCountryToken(str) {
+      return String(str || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[.,()\-_/]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function stripLeadingTheAndPlural(token) {
+      return token.replace(/^THE\s+/, '').replace(/S$/, '').trim();
+    }
+
+    function normalizeNational(rawVal) {
+      const cleaned = cleanCountryToken(rawVal);
+      if (!cleaned) return '';
+
+      if (state.countryDb.length > 0) {
+        const cleanedNoThe = cleaned.replace(/^THE\s+/, '');
+        const cleanedStem = stripLeadingTheAndPlural(cleaned);
+
+        // 1. Khớp trực tiếp theo cột code hoặc National
+        for (const entry of state.countryDb) {
+          const eCode = cleanCountryToken(entry.code);
+          const eNat = cleanCountryToken(entry.national);
+          if (cleaned === eCode || cleaned === eNat || cleanedNoThe === eNat) {
+            return entry.national;
+          }
+        }
+
+        // 2. Khớp theo dạng số ít / số nhiều (VD: NETHERLANDS <-> NETHERLAND, PHILIPPINES <-> PHILIPPINE)
+        for (const entry of state.countryDb) {
+          const eNatStem = stripLeadingTheAndPlural(cleanCountryToken(entry.national));
+          if (cleanedStem && cleanedStem === eNatStem) {
+            return entry.national;
+          }
+        }
+
+        // 3. Khớp thông qua bảng nhóm đồng nghĩa (ISO-2, ISO-3, tên tiếng Anh, quốc tịch)
+        const matchedGroup = COUNTRY_ALIAS_GROUPS.find(group =>
+          group.some(alias => {
+            const aClean = cleanCountryToken(alias);
+            return aClean === cleaned || aClean === cleanedNoThe || stripLeadingTheAndPlural(aClean) === cleanedStem;
+          })
+        );
+
+        if (matchedGroup) {
+          const groupSet = new Set(matchedGroup.map(a => cleanCountryToken(a)));
+          const groupStemSet = new Set(matchedGroup.map(a => stripLeadingTheAndPlural(cleanCountryToken(a))));
+          for (const entry of state.countryDb) {
+            const eCode = cleanCountryToken(entry.code);
+            const eNat = cleanCountryToken(entry.national);
+            const eNatStem = stripLeadingTheAndPlural(eNat);
+            if (groupSet.has(eCode) || groupSet.has(eNat) || groupStemSet.has(eNatStem)) {
+              return entry.national;
+            }
+          }
+        }
+      }
+
+      return String(rawVal || '').trim().toUpperCase();
+    }
+
+    // =========================================================================
+    // STEP 1: EXCEL TEMPLATE LOADING & COLUMN AUTO-MAPPING
+    // =========================================================================
+    async function handleExcelTemplateUpload(file) {
+      if (!file || !file.name.toLowerCase().endsWith('.xlsx')) {
+        showToast('Vui lòng chọn file Excel mẫu có định dạng .xlsx.', 'warning');
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buffer.slice(0));
+
+        if (!wb.worksheets || wb.worksheets.length === 0) {
+          throw new Error('File Excel không chứa sheet nào.');
+        }
+
+        state.templateFile = file;
+        state.templateArrayBuffer = buffer;
+        state.templateWorkbook = wb;
+
+        // Đổ danh sách sheet vào dropdown
+        el.sheetSelect.innerHTML = '';
+        wb.worksheets.forEach(ws => {
+          const opt = document.createElement('option');
+          opt.value = ws.name;
+          opt.textContent = ws.name;
+          el.sheetSelect.appendChild(opt);
+        });
+
+        el.excelFilename.textContent = file.name;
+        el.excelInfoCard.classList.remove('hidden');
+        el.clearTemplateBtn.classList.remove('hidden');
+
+        parseTemplateSheet(wb.worksheets[0].name);
+        updateExportModeHint();
+        showToast(`Đã nạp file mẫu "${file.name}" (giữ nguyên 100% định dạng gốc).`, 'success');
+      } catch (err) {
+        console.error('Lỗi đọc file Excel mẫu:', err);
+        showToast('Không thể đọc file Excel mẫu: ' + err.message, 'error');
+      }
+    }
+
+    function parseTemplateSheet(sheetName) {
+      if (!state.templateWorkbook) return;
+      const ws = state.templateWorkbook.getWorksheet(sheetName);
+      if (!ws) return;
+
+      state.selectedSheetName = sheetName;
+      state.templateColumns = [];
+      state.sttColNumber = null;
+
+      // Tìm dòng tiêu đề đầu tiên có dữ liệu (thường là dòng 1)
+      let headerRowIdx = 1;
+      for (let r = 1; r <= Math.min(ws.rowCount || 10, 10); r++) {
+        const row = ws.getRow(r);
+        let nonEmpty = 0;
+        row.eachCell({ includeEmpty: false }, (cell) => {
+          if (String(cell.text || cell.value || '').trim()) nonEmpty++;
+        });
+        if (nonEmpty >= 2) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+
+      state.headerRowIndex = headerRowIdx;
+      state.startRowIndex = headerRowIdx + 1;
+      el.startRowInput.value = state.startRowIndex;
+
+      const headerRow = ws.getRow(headerRowIdx);
+      headerRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        const rawText = (cell.text || (typeof cell.value === 'object' && cell.value?.richText
+          ? cell.value.richText.map(rt => rt.text).join('')
+          : String(cell.value || ''))).replace(/\s+/g, ' ').trim();
+
+        if (rawText) {
+          state.templateColumns.push({ colNumber, header: rawText });
+          const lower = rawText.toLowerCase();
+          if (lower === 'stt' || lower === 'no' || lower === 'no.' || lower === '#') {
+            state.sttColNumber = colNumber;
+          }
+        }
+      });
+
+      el.excelStatsBadge.textContent = `${state.templateColumns.length} cột`;
+
+      // Tự động khớp 7 trường chuẩn vào các cột của file mẫu
+      state.fieldMapping = {};
+      STANDARD_FIELDS.forEach(field => {
+        let matchedCol = '';
+        for (const kw of field.keywords) {
+          const found = state.templateColumns.find(tc => tc.header.toLowerCase().includes(kw));
+          if (found) {
+            matchedCol = found.colNumber;
+            break;
+          }
+        }
+        state.fieldMapping[field.key] = matchedCol;
+      });
+
+      renderMappingList();
+    }
+
+    function clearExcelTemplate() {
+      state.templateFile = null;
+      state.templateArrayBuffer = null;
+      state.templateWorkbook = null;
+      state.selectedSheetName = '';
+      state.templateColumns = [];
+      state.sttColNumber = null;
+      state.fieldMapping = {};
+
+      el.excelInfoCard.classList.add('hidden');
+      el.clearTemplateBtn.classList.add('hidden');
+      el.sheetSelect.innerHTML = '';
+      renderMappingList();
+      updateExportModeHint();
+      showToast('Đã gỡ file Excel mẫu.', 'info');
+    }
+
+    function renderMappingList() {
+      el.mappingList.innerHTML = '';
+
+      STANDARD_FIELDS.forEach(field => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70';
+
+        // Checkbox + tên trường
+        const left = document.createElement('label');
+        left.className = 'flex items-center gap-2 cursor-pointer select-none min-w-0';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = field.enabled;
+        cb.className = 'rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500';
+        cb.addEventListener('change', () => {
+          field.enabled = cb.checked;
+        });
+
+        const lbl = document.createElement('span');
+        lbl.className = 'font-medium text-slate-700 dark:text-slate-200 truncate';
+        lbl.textContent = field.label;
+
+        left.appendChild(cb);
+        left.appendChild(lbl);
+        row.appendChild(left);
+
+        // Cột đích trong file Excel mẫu (nếu đã nạp mẫu)
+        if (state.templateColumns.length > 0) {
+          const sel = document.createElement('select');
+          sel.className = 'w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+          const noneOpt = document.createElement('option');
+          noneOpt.value = '';
+          noneOpt.textContent = '-- Không ghi --';
+          sel.appendChild(noneOpt);
+
+          state.templateColumns.forEach(tc => {
+            const opt = document.createElement('option');
+            opt.value = tc.colNumber;
+            opt.textContent = `${colNumberToLetter(tc.colNumber)} · ${tc.header}`;
+            if (String(state.fieldMapping[field.key]) === String(tc.colNumber)) {
+              opt.selected = true;
+            }
+            sel.appendChild(opt);
+          });
+
+          sel.addEventListener('change', () => {
+            state.fieldMapping[field.key] = sel.value ? parseInt(sel.value, 10) : '';
+          });
+
+          row.appendChild(sel);
+        } else {
+          const badge = document.createElement('span');
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700/70 text-slate-500 dark:text-slate-400 shrink-0';
+          badge.textContent = 'Tự khớp khi nạp mẫu';
+          row.appendChild(badge);
+        }
+
+        el.mappingList.appendChild(row);
+      });
+    }
+
+    function updateExportModeHint() {
+      if (state.templateFile) {
+        el.exportModeHint.innerHTML = `Đang dùng mẫu <strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(state.templateFile.name)}</strong>: giữ nguyên 100% định dạng gốc.`;
+      } else {
+        el.exportModeHint.textContent = 'Chưa có file mẫu: sẽ tự tạo file Excel mới khi xuất.';
+      }
+    }
+
+    // =========================================================================
+    // STEP 2: MULTI-SOURCE DATA INPUT (PDF, IMAGE, WORD, EXCEL, PPTX, MSG, ARCHIVE, PASTE)
+    // =========================================================================
+    const ARCHIVE_INNER_EXT_REGEX = /\.(pdf|jpg|jpeg|png|webp|docx|xlsx|xls|csv|pptx|msg|txt|zip|7z|rar|tar|gz|tgz|bz2|xz)$/i;
+    const HEAVY_ARCHIVE_EXT_REGEX = /\.(7z|rar|tar|gz|tgz|bz2|xz)$/i;
+    let cachedSevenZipFactory = null;
+
+    function guessMimeType(filename) {
+      const lower = String(filename || '').toLowerCase();
+      if (lower.endsWith('.pdf')) return 'application/pdf';
+      if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+      if (lower.endsWith('.png')) return 'image/png';
+      if (lower.endsWith('.webp')) return 'image/webp';
+      if (lower.endsWith('.txt') || lower.endsWith('.csv')) return 'text/plain';
+      return '';
+    }
+
+    function isSystemJunkFile(path) {
+      const normalized = String(path || '').replace(/\\/g, '/');
+      const parts = normalized.split('/');
+      const base = parts[parts.length - 1] || '';
+      if (!base) return true;
+      if (parts.some(p => p === '__MACOSX')) return true;
+      if (base.startsWith('._') || base === '.DS_Store' || base.toLowerCase() === 'thumbs.db') return true;
+      return false;
+    }
+
+    async function handleSourceFiles(fileList, depth = 0) {
+      const files = Array.from(fileList);
+      let addedCount = 0;
+
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        const id = 'src_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+        try {
+          if (lower.endsWith('.zip')) {
+            if (depth >= 3) {
+              showToast(`Bỏ qua tệp nén lồng nhau quá sâu: "${file.name}".`, 'warning');
+              continue;
+            }
+            showToast(`Đang giải nén "${file.name}"...`, 'info');
+            const extractedFiles = await extractZipArchive(file);
+            if (extractedFiles.length > 0) {
+              await handleSourceFiles(extractedFiles, depth + 1);
+            } else {
+              showToast(`Không tìm thấy tệp dữ liệu hợp lệ bên trong "${file.name}".`, 'warning');
+            }
+          } else if (HEAVY_ARCHIVE_EXT_REGEX.test(lower)) {
+            if (depth >= 3) {
+              showToast(`Bỏ qua tệp nén lồng nhau quá sâu: "${file.name}".`, 'warning');
+              continue;
+            }
+            showToast(`Đang nạp bộ giải nén và mở "${file.name}"...`, 'info');
+            const extractedFiles = await extractHeavyArchiveWith7zWasm(file);
+            if (extractedFiles.length > 0) {
+              await handleSourceFiles(extractedFiles, depth + 1);
+            } else {
+              showToast(`Không tìm thấy tệp dữ liệu hợp lệ bên trong "${file.name}".`, 'warning');
+            }
+          } else if (lower.endsWith('.pdf')) {
+            const base64 = await fileToBase64(file);
+            state.sourceItems.push({
+              id,
+              type: 'pdf',
+              name: file.name,
+              mimeType: 'application/pdf',
+              base64,
+            });
+            addedCount++;
+          } else if (/\.(jpg|jpeg|png|webp)$/.test(lower) || file.type.startsWith('image/')) {
+            const base64 = await fileToBase64(file);
+            const previewUrl = URL.createObjectURL(file);
+            state.sourceItems.push({
+              id,
+              type: 'image',
+              name: file.name,
+              mimeType: file.type || 'image/jpeg',
+              base64,
+              previewUrl,
+            });
+            addedCount++;
+          } else if (lower.endsWith('.docx')) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            state.sourceItems.push({
+              id,
+              type: 'docx',
+              name: file.name,
+              mimeType: 'text/plain',
+              text: result.value || '',
+            });
+            addedCount++;
+          } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
+            const arrayBuffer = await file.arrayBuffer();
+            const wb = XLSX.read(arrayBuffer, { type: 'array' });
+            const chunks = [];
+            wb.SheetNames.forEach(sheetName => {
+              const sheet = wb.Sheets[sheetName];
+              const csv = XLSX.utils.sheet_to_csv(sheet, { blankrows: false });
+              if (csv && csv.trim()) {
+                chunks.push(`[Sheet: ${sheetName}]\n${csv.trim()}`);
+              }
+            });
+            state.sourceItems.push({
+              id,
+              type: 'excel',
+              name: file.name,
+              mimeType: 'text/plain',
+              text: chunks.join('\n\n'),
+            });
+            addedCount++;
+          } else if (lower.endsWith('.pptx')) {
+            const extracted = await extractPptxContent(file);
+            if (extracted.text) {
+              state.sourceItems.push({
+                id,
+                type: 'pptx',
+                name: file.name,
+                mimeType: 'text/plain',
+                text: extracted.text,
+              });
+              addedCount++;
+            }
+            extracted.images.forEach((img, idx) => {
+              state.sourceItems.push({
+                id: `${id}_img_${idx}`,
+                type: 'image',
+                name: `${file.name} (Ảnh ${idx + 1})`,
+                mimeType: img.mimeType,
+                base64: img.base64,
+                previewUrl: img.previewUrl,
+              });
+              addedCount++;
+            });
+            if (!extracted.text && extracted.images.length === 0) {
+              showToast(`Không tìm thấy chữ hoặc ảnh trong "${file.name}".`, 'warning');
+            }
+          } else if (lower.endsWith('.msg')) {
+            const msgData = await extractMsgContent(file);
+            if (msgData.text) {
+              state.sourceItems.push({
+                id,
+                type: 'msg',
+                name: file.name,
+                mimeType: 'text/plain',
+                text: msgData.text,
+              });
+              addedCount++;
+            }
+            if (msgData.attachments && msgData.attachments.length > 0) {
+              const validAttachFiles = msgData.attachments
+                .filter(att => !isSystemJunkFile(att.filename) && ARCHIVE_INNER_EXT_REGEX.test(att.filename))
+                .map(att => new File([att.data], `${file.name} » ${att.filename}`, { type: att.mimeType || guessMimeType(att.filename) }));
+
+              if (validAttachFiles.length > 0) {
+                await handleSourceFiles(validAttachFiles, depth + 1);
+              }
+            }
+            if (!msgData.text && (!msgData.attachments || msgData.attachments.length === 0)) {
+              showToast(`Không trích xuất được nội dung hoặc tệp đính kèm từ "${file.name}".`, 'warning');
+            }
+          } else if (lower.endsWith('.txt')) {
+            const text = await file.text();
+            state.sourceItems.push({
+              id,
+              type: 'txt',
+              name: file.name,
+              mimeType: 'text/plain',
+              text,
+            });
+            addedCount++;
+          } else {
+            showToast(`Định dạng tệp "${file.name}" chưa được hỗ trợ.`, 'warning');
+          }
+        } catch (err) {
+          console.error('Lỗi đọc tệp nguồn:', file.name, err);
+          showToast(`Không thể đọc tệp "${file.name}": ${err.message}`, 'error');
+        }
+      }
+
+      if (addedCount > 0) {
+        renderSourceQueue();
+        if (depth === 0) {
+          showToast(`Đã thêm ${addedCount} nguồn dữ liệu vào hàng đợi.`, 'success');
+        }
+      }
+    }
+
+    /**
+     * Giải nén tệp .zip bằng JSZip (tốc độ cao, giữ cấu trúc thư mục con, tự lọc file rác hệ thống)
+     */
+    async function extractZipArchive(file) {
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const extractedFiles = [];
+      const entries = Object.values(zip.files);
+
+      for (const entry of entries) {
+        if (entry.dir) continue;
+        if (isSystemJunkFile(entry.name)) continue;
+        if (!ARCHIVE_INNER_EXT_REGEX.test(entry.name)) continue;
+
+        const cleanName = entry.name.split('/').pop() || entry.name;
+        const data = await entry.async('uint8array');
+        if (data && data.length > 0) {
+          extractedFiles.push(
+            new File([data], `${file.name} » ${cleanName}`, { type: guessMimeType(cleanName) })
+          );
+        }
+      }
+
+      return extractedFiles;
+    }
+
+    /**
+     * Giải nén tệp .7z, .rar, .tar, .gz, .tgz, .bz2, .xz ngay trên trình duyệt bằng 7z-wasm (nạp động khi cần)
+     */
+    async function extractHeavyArchiveWith7zWasm(file) {
+      const baseCdn = 'https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/';
+      try {
+        if (!cachedSevenZipFactory) {
+          const mod = await import(`${baseCdn}7zz.es6.js`);
+          cachedSevenZipFactory = mod.default || mod;
+        }
+      } catch (loadErr) {
+        console.error('Không tải được 7z-wasm:', loadErr);
+        throw new Error('Không thể tải bộ giải nén 7z/RAR (cần kết nối Internet). Bạn có thể giải nén thủ công hoặc dùng định dạng .zip.');
+      }
+
+      const sevenZip = await cachedSevenZipFactory({
+        locateFile: (path) => `${baseCdn}${path}`,
+        print: () => {},
+        printErr: () => {},
+      });
+
+      const workDir = `/work_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const outDir = `${workDir}/out`;
+      const extMatch = file.name.match(/(\.[a-z0-9]+)$/i);
+      const safeExt = extMatch ? extMatch[1].toLowerCase() : '.bin';
+      const inPath = `${workDir}/archive${safeExt}`;
+
+      try {
+        sevenZip.FS.mkdir(workDir);
+        sevenZip.FS.mkdir(outDir);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        sevenZip.FS.writeFile(inPath, bytes);
+
+        const exitCode = sevenZip.callMain(['x', inPath, `-o${outDir}`, '-y', '-p']);
+        if (exitCode !== 0 && exitCode !== undefined) {
+          throw new Error('Tệp nén bị lỗi, định dạng chưa hỗ trợ hoặc đang đặt mật khẩu bảo vệ.');
+        }
+
+        const extractedFiles = [];
+        function walkDir(dirPath) {
+          const items = sevenZip.FS.readdir(dirPath);
+          for (const item of items) {
+            if (item === '.' || item === '..') continue;
+            const fullPath = `${dirPath}/${item}`;
+            const stat = sevenZip.FS.stat(fullPath);
+            if (sevenZip.FS.isDir(stat.mode)) {
+              walkDir(fullPath);
+            } else {
+              if (isSystemJunkFile(fullPath)) continue;
+              if (!ARCHIVE_INNER_EXT_REGEX.test(item)) continue;
+              const content = sevenZip.FS.readFile(fullPath);
+              if (content && content.length > 0) {
+                extractedFiles.push(
+                  new File([content], `${file.name} » ${item}`, { type: guessMimeType(item) })
+                );
+              }
+            }
+          }
+        }
+
+        walkDir(outDir);
+        return extractedFiles;
+      } finally {
+        // Dọn dẹp hệ thống tệp ảo trong bộ nhớ WASM
+        try {
+          function rmDirRecursive(dirPath) {
+            const items = sevenZip.FS.readdir(dirPath);
+            for (const item of items) {
+              if (item === '.' || item === '..') continue;
+              const fullPath = `${dirPath}/${item}`;
+              const stat = sevenZip.FS.stat(fullPath);
+              if (sevenZip.FS.isDir(stat.mode)) {
+                rmDirRecursive(fullPath);
+              } else {
+                sevenZip.FS.unlink(fullPath);
+              }
+            }
+            sevenZip.FS.rmdir(dirPath);
+          }
+          rmDirRecursive(workDir);
+        } catch (_) {}
+      }
+    }
+
+    /**
+     * Đọc cả nội dung chữ (slide XML) lẫn hình ảnh chèn trong file PowerPoint (.pptx)
+     */
+    async function extractPptxContent(file) {
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const slidePaths = Object.keys(zip.files)
+        .filter(p => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+        .sort((a, b) => {
+          const na = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
+          const nb = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
+          return na - nb;
+        });
+
+      const parser = new DOMParser();
+      const textBlocks = [];
+
+      for (let i = 0; i < slidePaths.length; i++) {
+        const xmlStr = await zip.files[slidePaths[i]].async('string');
+        const doc = parser.parseFromString(xmlStr, 'application/xml');
+        const paragraphs = Array.from(doc.getElementsByTagName('a:p'));
+        const lines = [];
+        paragraphs.forEach(p => {
+          const texts = Array.from(p.getElementsByTagName('a:t')).map(t => t.textContent || '');
+          const line = texts.join('').trim();
+          if (line) lines.push(line);
+        });
+        if (lines.length > 0) {
+          textBlocks.push(`[Slide ${i + 1}]\n${lines.join('\n')}`);
+        }
+      }
+
+      // Trích xuất ảnh hộ chiếu/booking chèn trong ppt/media/
+      const mediaPaths = Object.keys(zip.files)
+        .filter(p => /^ppt\/media\/.+\.(jpg|jpeg|png|webp)$/i.test(p))
+        .sort();
+
+      const images = [];
+      for (const mp of mediaPaths) {
+        const ext = mp.split('.').pop().toLowerCase();
+        const mimeType = ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg');
+        const base64 = await zip.files[mp].async('base64');
+        const blob = await zip.files[mp].async('blob');
+        const previewUrl = URL.createObjectURL(blob);
+        images.push({ mimeType, base64, previewUrl });
+      }
+
+      return {
+        text: textBlocks.join('\n\n'),
+        images,
+      };
+    }
+
+    /**
+     * Bộ giải mã tệp Email Outlook (.msg - chuẩn OLE2 / CFBF) thuần JavaScript:
+     * - Trích xuất Tiêu đề (Subject), Người gửi (Sender), Nội dung văn bản & bảng HTML.
+     * - Tự động bung toàn bộ tệp đính kèm (PDF, Ảnh hộ chiếu, Word, Excel...) bên trong email.
+     */
+    async function extractMsgContent(file) {
+      const buffer = await file.arrayBuffer();
+      const view = new DataView(buffer);
+      const bytes = new Uint8Array(buffer);
+
+      // Kiểm tra chữ ký OLE2 (D0 CF 11 E0 A1 B1 1A E1)
+      const sig = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+      for (let i = 0; i < 8; i++) {
+        if (bytes[i] !== sig[i]) {
+          throw new Error('Tệp không đúng định dạng Microsoft Outlook .msg (OLE2).');
+        }
+      }
+
+      const sectorShift = view.getUint16(0x1E, true);
+      const miniSectorShift = view.getUint16(0x20, true);
+      const sectorSize = 1 << sectorShift;
+      const miniSectorSize = 1 << miniSectorShift;
+      const firstDirSector = view.getInt32(0x30, true);
+      const miniStreamCutoff = view.getUint32(0x38, true);
+      const firstMiniFatSector = view.getInt32(0x3C, true);
+      const firstDifatSector = view.getInt32(0x44, true);
+      const numDifatSectors = view.getUint32(0x48, true);
+
+      // 1. Thu thập danh sách FAT sectors từ Header (109 mục) + chuỗi DIFAT mở rộng
+      const fatSectors = [];
+      for (let i = 0; i < 109; i++) {
+        const sec = view.getInt32(0x4C + i * 4, true);
+        if (sec >= 0) fatSectors.push(sec);
+      }
+      let difatSec = firstDifatSector;
+      for (let d = 0; d < numDifatSectors && difatSec >= 0; d++) {
+        const offset = (difatSec + 1) * sectorSize;
+        const count = (sectorSize / 4) - 1;
+        for (let i = 0; i < count; i++) {
+          if (offset + i * 4 + 4 > bytes.length) break;
+          const sec = view.getInt32(offset + i * 4, true);
+          if (sec >= 0) fatSectors.push(sec);
+        }
+        difatSec = view.getInt32(offset + count * 4, true);
+      }
+
+      // 2. Xây dựng bảng FAT
+      const entriesPerSector = sectorSize / 4;
+      const fat = new Int32Array(fatSectors.length * entriesPerSector);
+      fatSectors.forEach((sec, idx) => {
+        const offset = (sec + 1) * sectorSize;
+        for (let i = 0; i < entriesPerSector; i++) {
+          if (offset + i * 4 + 4 <= bytes.length) {
+            fat[idx * entriesPerSector + i] = view.getInt32(offset + i * 4, true);
+          } else {
+            fat[idx * entriesPerSector + i] = -1;
+          }
+        }
+      });
+
+      function readFatChain(startSec, maxBytes) {
+        if (startSec < 0) return new Uint8Array(0);
+        const chunks = [];
+        let total = 0;
+        let sec = startSec;
+        const seen = new Set();
+        while (sec >= 0 && sec < fat.length && !seen.has(sec)) {
+          seen.add(sec);
+          const offset = (sec + 1) * sectorSize;
+          if (offset >= bytes.length) break;
+          const end = Math.min(offset + sectorSize, bytes.length);
+          chunks.push(bytes.subarray(offset, end));
+          total += (end - offset);
+          if (maxBytes !== undefined && total >= maxBytes) break;
+          sec = fat[sec];
+        }
+        const outLen = maxBytes !== undefined ? Math.min(total, maxBytes) : total;
+        const out = new Uint8Array(outLen);
+        let pos = 0;
+        for (const chunk of chunks) {
+          const take = Math.min(chunk.length, outLen - pos);
+          if (take <= 0) break;
+          out.set(chunk.subarray(0, take), pos);
+          pos += take;
+        }
+        return out;
+      }
+
+      // 3. Đọc Directory Entries (mỗi entry dài 128 bytes)
+      const dirBytes = readFatChain(firstDirSector);
+      const dirView = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+      const utf16Decoder = new TextDecoder('utf-16le');
+      const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+      const dirEntries = [];
+
+      for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+        const nameLen = dirView.getUint16(off + 64, true);
+        const objType = dirBytes[off + 66];
+        const leftId = dirView.getInt32(off + 68, true);
+        const rightId = dirView.getInt32(off + 72, true);
+        const childId = dirView.getInt32(off + 76, true);
+        const startSector = dirView.getInt32(off + 116, true);
+        const streamSize = dirView.getUint32(off + 120, true);
+
+        let name = '';
+        if (nameLen >= 2 && nameLen <= 64) {
+          name = utf16Decoder.decode(dirBytes.subarray(off, off + nameLen - 2));
+        }
+        dirEntries.push({ name, objType, leftId, rightId, childId, startSector, streamSize });
+      }
+
+      if (dirEntries.length === 0) return { text: '', attachments: [] };
+
+      // 4. Đọc MiniStream & MiniFAT (dành cho các stream < 4096 bytes)
+      const rootEntry = dirEntries[0];
+      const miniStream = rootEntry.startSector >= 0 ? readFatChain(rootEntry.startSector, rootEntry.streamSize) : new Uint8Array(0);
+      const miniFatBytes = firstMiniFatSector >= 0 ? readFatChain(firstMiniFatSector) : new Uint8Array(0);
+      const miniFat = new Int32Array(miniFatBytes.buffer, miniFatBytes.byteOffset, Math.floor(miniFatBytes.byteLength / 4));
+
+      function readEntryStream(entry) {
+        if (!entry || entry.streamSize === 0 || entry.startSector < 0) return new Uint8Array(0);
+        if (entry.objType !== 5 && entry.streamSize < miniStreamCutoff) {
+          const out = new Uint8Array(entry.streamSize);
+          let pos = 0;
+          let sec = entry.startSector;
+          const seen = new Set();
+          while (sec >= 0 && sec < miniFat.length && pos < entry.streamSize && !seen.has(sec)) {
+            seen.add(sec);
+            const off = sec * miniSectorSize;
+            if (off >= miniStream.length) break;
+            const take = Math.min(miniSectorSize, entry.streamSize - pos, miniStream.length - off);
+            out.set(miniStream.subarray(off, off + take), pos);
+            pos += take;
+            sec = miniFat[sec];
+          }
+          return out;
+        }
+        return readFatChain(entry.startSector, entry.streamSize);
+      }
+
+      function collectChildren(startId) {
+        const result = [];
+        const stack = [startId];
+        const visited = new Set();
+        while (stack.length > 0) {
+          const id = stack.pop();
+          if (id < 0 || id >= dirEntries.length || visited.has(id)) continue;
+          visited.add(id);
+          const entry = dirEntries[id];
+          result.push(entry);
+          if (entry.leftId >= 0) stack.push(entry.leftId);
+          if (entry.rightId >= 0) stack.push(entry.rightId);
+        }
+        return result;
+      }
+
+      function decodePropString(entry) {
+        const raw = readEntryStream(entry);
+        if (raw.length === 0) return '';
+        const upperName = entry.name.toUpperCase();
+        if (upperName.endsWith('001F')) {
+          return utf16Decoder.decode(raw).replace(/\0+$/g, '').trim();
+        }
+        return utf8Decoder.decode(raw).replace(/\0+$/g, '').trim();
+      }
+
+      function htmlToReadableText(htmlStr) {
+        if (!htmlStr) return '';
+        const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+        doc.querySelectorAll('script, style').forEach(n => n.remove());
+        doc.querySelectorAll('tr').forEach(tr => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+          if (cells.length > 0) {
+            tr.replaceWith(doc.createTextNode('\n' + cells.join(' | ') + '\n'));
+          }
+        });
+        return (doc.body?.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+      }
+
+      // 5. Đọc thông tin email chính & các thư mục tệp đính kèm
+      const rootChildren = collectChildren(rootEntry.childId);
+      let subject = '';
+      let sender = '';
+      let bodyText = '';
+      let bodyHtml = '';
+      const attachments = [];
+
+      for (const child of rootChildren) {
+        const upper = child.name.toUpperCase();
+
+        if (child.objType === 2) {
+          if (upper === '__SUBSTG1.0_0037001F' || upper === '__SUBSTG1.0_0037001E') {
+            subject = decodePropString(child);
+          } else if (upper === '__SUBSTG1.0_0C1A001F' || upper === '__SUBSTG1.0_0C1A001E' || upper === '__SUBSTG1.0_0C1F001F') {
+            if (!sender) sender = decodePropString(child);
+          } else if (upper === '__SUBSTG1.0_1000001F' || upper === '__SUBSTG1.0_1000001E') {
+            bodyText = decodePropString(child);
+          } else if (upper === '__SUBSTG1.0_1013001F' || upper === '__SUBSTG1.0_1013001E' || upper === '__SUBSTG1.0_10130102') {
+            bodyHtml = decodePropString(child);
+          }
+        } else if (child.objType === 1 && upper.startsWith('__ATTACH_VERSION1.0_')) {
+          const attChildren = collectChildren(child.childId);
+          let filename = '';
+          let mimeType = '';
+          let data = null;
+
+          for (const ac of attChildren) {
+            if (ac.objType !== 2) continue;
+            const aUpper = ac.name.toUpperCase();
+            if (aUpper === '__SUBSTG1.0_3707001F' || aUpper === '__SUBSTG1.0_3707001E') {
+              filename = decodePropString(ac);
+            } else if ((aUpper === '__SUBSTG1.0_3704001F' || aUpper === '__SUBSTG1.0_3704001E') && !filename) {
+              filename = decodePropString(ac);
+            } else if (aUpper === '__SUBSTG1.0_370E001F' || aUpper === '__SUBSTG1.0_370E001E') {
+              mimeType = decodePropString(ac);
+            } else if (aUpper === '__SUBSTG1.0_37010102') {
+              data = readEntryStream(ac);
+            }
+          }
+
+          if (filename && data && data.length > 0) {
+            attachments.push({ filename, mimeType, data });
+          }
+        }
+      }
+
+      const readableBody = bodyHtml ? htmlToReadableText(bodyHtml) : bodyText;
+      const finalBody = (readableBody && readableBody.length >= bodyText.length * 0.5) ? readableBody : (bodyText || readableBody);
+
+      const headerLines = [];
+      if (subject) headerLines.push(`Subject: ${subject}`);
+      if (sender) headerLines.push(`From: ${sender}`);
+      const fullText = [headerLines.join('\n'), finalBody].filter(Boolean).join('\n\n').trim();
+
+      return { text: fullText, attachments };
+    }
+
+    async function handleGlobalPaste(event) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+
+      const imageFiles = [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            const ext = item.type.split('/')[1] || 'png';
+            const namedFile = new File([blob], `Anh_dan_${new Date().toLocaleTimeString('vi-VN').replace(/:/g, '-')}.${ext}`, { type: item.type });
+            imageFiles.push(namedFile);
+          }
+        }
+      }
+
+      if (imageFiles.length > 0) {
+        event.preventDefault();
+        await handleSourceFiles(imageFiles);
+      }
+    }
+
+    function renderSourceQueue() {
+      el.sourceCount.textContent = state.sourceItems.length;
+
+      if (state.sourceItems.length === 0) {
+        el.sourceQueueWrapper.classList.add('hidden');
+        el.clearSourcesBtn.classList.add('hidden');
+        el.sourceQueueList.innerHTML = '';
+        return;
+      }
+
+      el.sourceQueueWrapper.classList.remove('hidden');
+      el.clearSourcesBtn.classList.remove('hidden');
+      el.sourceQueueList.innerHTML = '';
+
+      state.sourceItems.forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xs text-xs max-w-[230px]';
+
+        if (item.type === 'image' && item.previewUrl) {
+          const img = document.createElement('img');
+          img.src = item.previewUrl;
+          img.alt = item.name;
+          img.className = 'w-6 h-6 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0';
+          chip.appendChild(img);
+        } else {
+          const badge = document.createElement('span');
+          const colors = {
+            pdf: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
+            docx: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+            excel: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+            pptx: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
+            msg: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
+            txt: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+          };
+          badge.className = `px-1.5 py-0.5 rounded-md font-bold text-[10px] uppercase shrink-0 ${colors[item.type] || colors.txt}`;
+          badge.textContent = item.type;
+          chip.appendChild(badge);
+        }
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'truncate text-slate-700 dark:text-slate-200 font-medium';
+        nameSpan.title = item.name;
+        nameSpan.textContent = item.name;
+        chip.appendChild(nameSpan);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'p-0.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition shrink-0';
+        removeBtn.innerHTML = '&times;';
+        removeBtn.title = 'Xóa nguồn này';
+        removeBtn.addEventListener('click', () => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+          state.sourceItems = state.sourceItems.filter(s => s.id !== item.id);
+          renderSourceQueue();
+        });
+        chip.appendChild(removeBtn);
+
+        el.sourceQueueList.appendChild(chip);
+      });
+    }
+
+    // =========================================================================
+    // GEMINI AI MULTI-SOURCE EXTRACTION
+    // =========================================================================
+    async function runAIExtraction() {
+      if (state.isExtracting) return;
+
+      const pastedText = el.pasteTextInput.value.trim();
+      if (state.sourceItems.length === 0 && !pastedText) {
+        showToast('Vui lòng tải lên ít nhất 1 file (PDF, Ảnh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) hoặc dán văn bản/ảnh chụp màn hình.', 'warning');
+        return;
+      }
+
+      const apiKey = (el.apiKeyInput.value || state.apiKey || '').trim();
+
+      setExtractingState(true, 'Đang chuẩn bị dữ liệu từ tất cả các nguồn...');
+
+      try {
+        const parts = [];
+
+        // Hướng dẫn hệ thống chi tiết
+        const systemInstruction = `Bạn là chuyên gia phân tích dữ liệu du lịch và trích xuất thông tin hộ chiếu/khách hàng với độ chính xác tuyệt đối.
+Hãy đọc TẤT CẢ các nguồn đầu vào được cung cấp (PDF nhiều trang, ảnh chụp hộ chiếu, ảnh email booking, văn bản Word/Excel/PowerPoint/Outlook Email/tin nhắn dán vào) và tổng hợp thành MỘT danh sách JSON duy nhất chứa tất cả các khách hàng tìm được.
+
+QUY TẮC CHUẨN HÓA BẮT BUỘC:
+1. fullName: Viết IN HOA toàn bộ (UPPERCASE), không dấu thừa. Với hộ chiếu có Surname / Given names / Middle name, ghép đầy đủ (ưu tiên đối chiếu cả vùng chữ in và dòng MRZ ở cuối hộ chiếu).
+2. gender: Chỉ dùng đúng "Male" hoặc "Female" (nếu không rõ thì để chuỗi rỗng "").
+3. dob: Chuẩn hóa đúng định dạng dd/MM/yyyy (ví dụ 20/05/1962). Đối chiếu với MRZ nếu có để tránh đọc nhầm ngày/tháng.
+4. passport: Số hộ chiếu / CCCD chính xác từng ký tự (đối chiếu kỹ số 0 và chữ O, số 1 và chữ I với dòng MRZ nếu có).
+5. dateIssue: Ngày cấp hộ chiếu định dạng dd/MM/yyyy (nếu nguồn không có thông tin này thì để chuỗi rỗng "").
+6. visaValid: Ngày hết hạn hộ chiếu (Valid until / Date of expiry) hoặc hạn Visa định dạng dd/MM/yyyy (nếu nguồn không có thì để chuỗi rỗng "").
+7. national: Tên quốc gia hoặc mã quốc gia bằng TIẾNG ANH VIẾT IN HOA (ví dụ: PHILIPPINES, JAPAN, BAHRAIN, VIETNAM, NETHERLANDS, USA, FRANCE...). Nếu hộ chiếu ghi mã 3 chữ cái (PHL, JPN, BHR, NLD) hãy chuyển sang tên quốc gia tiếng Anh IN HOA tương ứng.
+8. source: Tên ngắn gọn của tệp/nguồn chứa thông tin khách đó (ví dụ: "PDF trang 1", "Ảnh email", "Email .msg").
+9. Không bỏ sót bất kỳ trang nào trong PDF nhiều trang và không bỏ sót khách nào trong email/bảng biểu.`;
+
+        parts.push({
+          text: 'Hãy trích xuất toàn bộ danh sách khách hàng từ các nguồn dữ liệu đính kèm sau đây và trả về mảng JSON theo đúng schema yêu cầu.'
+        });
+
+        // Đính kèm từng nguồn từ hàng đợi
+        state.sourceItems.forEach((item, idx) => {
+          if (item.base64) {
+            parts.push({ text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---` });
+            parts.push({
+              inlineData: {
+                mimeType: item.mimeType,
+                data: item.base64,
+              }
+            });
+          } else if (item.text) {
+            parts.push({
+              text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---\n${item.text}`
+            });
+          }
+        });
+
+        // Đính kèm văn bản dán tay (nếu có)
+        if (pastedText) {
+          parts.push({
+            text: `\n--- NGUỒN VĂN BẢN DÁN NHANH ---\n${pastedText}`
+          });
+        }
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents: [
+            { role: 'user', parts }
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  fullName:  { type: 'STRING' },
+                  gender:    { type: 'STRING' },
+                  dob:       { type: 'STRING' },
+                  passport:  { type: 'STRING' },
+                  dateIssue: { type: 'STRING' },
+                  visaValid: { type: 'STRING' },
+                  national:  { type: 'STRING' },
+                  source:    { type: 'STRING' },
+                },
+                required: ['fullName', 'gender', 'dob', 'passport', 'dateIssue', 'visaValid', 'national', 'source']
+              }
+            }
+          }
+        };
+
+        setExtractingState(true, `Đang phân tích ${state.sourceItems.length + (pastedText ? 1 : 0)} nguồn dữ liệu bằng Gemini AI...`);
+
+        const resultJson = await callGeminiWithRetry(apiKey, payload);
+        const textOut = resultJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!textOut) {
+          throw new Error('AI không trả về dữ liệu hợp lệ. Vui lòng kiểm tra lại API Key hoặc chất lượng tệp đầu vào.');
+        }
+
+        let extracted = [];
+        try {
+          extracted = JSON.parse(textOut);
+        } catch (e) {
+          const match = textOut.match(/\[[\s\S]*\]/);
+          if (match) {
+            extracted = JSON.parse(match[0]);
+          } else {
+            throw new Error('Không thể phân tích kết quả JSON từ AI.');
+          }
+        }
+
+        if (!Array.isArray(extracted) || extracted.length === 0) {
+          showToast('Không tìm thấy thông tin khách hàng nào trong các nguồn đã chọn.', 'warning');
+          return;
+        }
+
+        // Chuẩn hóa lần cuối & nối vào bảng hiện tại
+        const normalized = extracted.map(g => ({
+          fullName:  String(g.fullName || '').trim().toUpperCase(),
+          gender:    normalizeGender(g.gender),
+          dob:       normalizeDate(g.dob),
+          passport:  String(g.passport || '').trim().toUpperCase(),
+          dateIssue: normalizeDate(g.dateIssue),
+          visaValid: normalizeDate(g.visaValid),
+          national:  normalizeNational(g.national),
+          source:    String(g.source || 'AI').trim(),
+        }));
+
+        state.guests = state.guests.concat(normalized);
+        renderGuestsTable();
+        showToast(`Trích xuất thành công ${normalized.length} khách hàng! Vui lòng kiểm tra lại bảng trước khi xuất Excel.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi khi gọi Gemini AI: ' + err.message, 'error');
+      } finally {
+        setExtractingState(false);
+      }
+    }
+
+    /**
+     * Gọi Gemini API có cơ chế tự động thử lại (exponential backoff) & tự động chuyển model nếu tài khoản yêu cầu
+     */
+    async function callGeminiWithRetry(apiKey, payload) {
+      const candidateModels = ['gemini-3-flash-preview', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+      let lastError = null;
+
+      for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+        const model = candidateModels[mIdx];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        let delay = 1000;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          if (response.ok) {
+            return await response.json();
+          }
+
+          let errMsg = `HTTP ${response.status}`;
+          try {
+            const errBody = await response.json();
+            if (errBody?.error?.message) errMsg = errBody.error.message;
+          } catch (_) {}
+
+          lastError = new Error(errMsg);
+
+          // Nếu bị giới hạn tốc độ hoặc quá tải tạm thời -> chờ theo cấp số nhân rồi thử lại
+          if (response.status === 429 || response.status === 503) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+
+          // Nếu model không khả dụng / deprecated -> thử model gợi ý trong thông báo lỗi hoặc model kế tiếp
+          if (response.status === 404 || /no longer available|not found|not supported/i.test(errMsg)) {
+            const suggested = errMsg.match(/models\/([a-zA-Z0-9._-]+)/g);
+            if (suggested) {
+              suggested.forEach(s => {
+                const name = s.replace('models/', '');
+                if (name !== model && !candidateModels.includes(name)) {
+                  candidateModels.splice(mIdx + 1, 0, name);
+                }
+              });
+            }
+            break; // chuyển sang model tiếp theo
+          }
+
+          // Các lỗi khác (ví dụ sai API key 400/403) -> dừng ngay
+          throw lastError;
+        }
+      }
+
+      throw lastError || new Error('Không thể kết nối tới Gemini API.');
+    }
+
+    function normalizeGender(val) {
+      const s = String(val || '').trim().toLowerCase();
+      if (!s) return '';
+      if (s === 'm' || s === 'male' || s === 'nam' || s === 'mr') return 'Male';
+      if (s === 'f' || s === 'female' || s === 'nữ' || s === 'nu' || s === 'ms' || s === 'mrs') return 'Female';
+      return String(val).trim();
+    }
+
+    function normalizeDate(val) {
+      const s = String(val || '').trim();
+      if (!s || s === '-' || s === '—' || s.toLowerCase() === 'n/a') return '';
+      // Nếu dạng YYYY-MM-DD hoặc YYYY/MM/DD -> chuyển sang dd/MM/yyyy
+      const iso = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+      if (iso) {
+        return `${iso[3].padStart(2, '0')}/${iso[2].padStart(2, '0')}/${iso[1]}`;
+      }
+      // Nếu dạng dd-MM-yyyy hoặc dd.MM.yyyy -> chuẩn hóa thành dd/MM/yyyy
+      const dmy = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+      if (dmy) {
+        return `${dmy[1].padStart(2, '0')}/${dmy[2].padStart(2, '0')}/${dmy[3]}`;
+      }
+      return s;
+    }
+
+    function setExtractingState(active, statusText = '') {
+      state.isExtracting = active;
+      el.extractBtn.disabled = active;
+      if (active) {
+        el.extractBtnText.textContent = 'Đang xử lý...';
+        el.progressStatus.textContent = statusText;
+        el.progressBox.classList.remove('hidden');
+      } else {
+        el.extractBtnText.textContent = 'Phân tích & Tổng hợp bằng AI';
+        el.progressBox.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // STEP 3: INTERACTIVE REVIEW TABLE
+    // =========================================================================
+    function renderGuestsTable() {
+      el.guestCountBadge.textContent = `${state.guests.length} khách`;
+      el.exportExcelBtn.disabled = state.guests.length === 0;
+      el.guestsTableBody.innerHTML = '';
+
+      if (state.guests.length === 0) {
+        el.guestsTableBody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-12 px-4 text-center text-slate-400 dark:text-slate-500">
+              <div class="flex flex-col items-center justify-center gap-2">
+                <i data-lucide="table-2" class="w-8 h-8 opacity-40"></i>
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Chưa có dữ liệu khách hàng</p>
+                <p class="text-xs">Tải file nguồn ở Bước 2 rồi nhấn <strong>"Phân tích & Tổng hợp bằng AI"</strong>, hoặc bấm <strong>"Thêm dòng"</strong> để nhập tay.</p>
+              </div>
+            </td>
+          </tr>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      state.guests.forEach((guest, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition';
+
+        // STT
+        const tdStt = document.createElement('td');
+        tdStt.className = 'py-2 px-3 text-center font-semibold text-slate-500 dark:text-slate-400';
+        tdStt.textContent = idx + 1;
+        tr.appendChild(tdStt);
+
+        // 7 Editable Fields
+        const editableCols = [
+          { key: 'fullName',  placeholder: 'NGUYEN VAN A' },
+          { key: 'gender',    type: 'select', options: ['', 'Male', 'Female'] },
+          { key: 'dob',       placeholder: 'dd/MM/yyyy' },
+          { key: 'passport',  placeholder: 'Số hộ chiếu' },
+          { key: 'dateIssue', placeholder: 'dd/MM/yyyy' },
+          { key: 'visaValid', placeholder: 'dd/MM/yyyy' },
+          { key: 'national',  placeholder: 'PHILIPPINE' },
+        ];
+
+        editableCols.forEach(col => {
+          const td = document.createElement('td');
+          td.className = 'py-1.5 px-2';
+
+          if (col.type === 'select') {
+            const sel = document.createElement('select');
+            sel.className = 'w-full bg-transparent hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none transition';
+            col.options.forEach(optVal => {
+              const opt = document.createElement('option');
+              opt.value = optVal;
+              opt.textContent = optVal || '--';
+              opt.className = 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100';
+              if ((guest[col.key] || '') === optVal) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            sel.addEventListener('change', () => {
+              state.guests[idx][col.key] = sel.value;
+            });
+            td.appendChild(sel);
+          } else {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.value = guest[col.key] || '';
+            inp.placeholder = col.placeholder || '';
+            inp.className = 'w-full bg-transparent hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none transition';
+            inp.addEventListener('input', () => {
+              state.guests[idx][col.key] = inp.value;
+            });
+            if (col.key === 'national') {
+              inp.addEventListener('blur', () => {
+                const norm = normalizeNational(inp.value);
+                if (norm !== inp.value) {
+                  inp.value = norm;
+                  state.guests[idx].national = norm;
+                }
+              });
+            }
+            td.appendChild(inp);
+          }
+          tr.appendChild(td);
+        });
+
+        // Source (Read-only reference)
+        const tdSrc = document.createElement('td');
+        tdSrc.className = 'py-2 px-3 text-xs text-slate-400 dark:text-slate-500 truncate max-w-[140px]';
+        tdSrc.title = guest.source || '';
+        tdSrc.textContent = guest.source || '—';
+        tr.appendChild(tdSrc);
+
+        // Delete button
+        const tdDel = document.createElement('td');
+        tdDel.className = 'py-2 px-2 text-center';
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Xóa dòng này';
+        delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition';
+        delBtn.innerHTML = '<i data-lucide="x" class="w-4 h-4"></i>';
+        delBtn.addEventListener('click', () => {
+          state.guests.splice(idx, 1);
+          renderGuestsTable();
+        });
+        tdDel.appendChild(delBtn);
+        tr.appendChild(tdDel);
+
+        el.guestsTableBody.appendChild(tr);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // EXPORT EXCEL (PRESERVE 100% ORIGINAL OOXML TEMPLATE USING JSZIP)
+    // =========================================================================
+    async function exportToExcel() {
+      if (state.guests.length === 0) {
+        showToast('Chưa có dữ liệu khách để xuất file Excel.', 'warning');
+        return;
+      }
+
+      try {
+        let outBlob;
+        let outFilename;
+
+        if (state.templateArrayBuffer && state.selectedSheetName) {
+          outBlob = await exportWithOriginalXlsxXml();
+          const baseName = state.templateFile.name.replace(/\.xlsx$/i, '');
+          outFilename = `${baseName}_Updated.xlsx`;
+        } else {
+          outBlob = await exportFreshExcelWithExcelJS();
+          const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+          outFilename = `GuestList_TongHop_${today}.xlsx`;
+        }
+
+        const url = URL.createObjectURL(outBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outFilename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showToast(`Đã xuất file "${outFilename}" thành công!`, 'success');
+      } catch (err) {
+        console.error('Lỗi xuất Excel:', err);
+        showToast('Lỗi khi xuất file Excel: ' + err.message, 'error');
+      }
+    }
+
+    /**
+     * Ghi trực tiếp vào sheet XML & sharedStrings.xml gốc của file mẫu bằng JSZip
+     * giúp bảo toàn 100% định dạng, dropdown, Data Validation và không bị Excel cảnh báo lỗi nội dung.
+     */
+    async function exportWithOriginalXlsxXml() {
+      const zip = await JSZip.loadAsync(state.templateArrayBuffer.slice(0));
+      const parser = new DOMParser();
+      const serializer = new XMLSerializer();
+
+      // 1. Tìm đúng đường dẫn XML của sheet đã chọn qua workbook.xml & workbook.xml.rels
+      const wbXmlStr = await zip.file('xl/workbook.xml').async('string');
+      const wbDoc = parser.parseFromString(wbXmlStr, 'application/xml');
+      const relsXmlStr = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+      const relsDoc = parser.parseFromString(relsXmlStr, 'application/xml');
+
+      const sheets = Array.from(wbDoc.getElementsByTagName('sheet'));
+      const targetSheetEl = sheets.find(s => s.getAttribute('name') === state.selectedSheetName) || sheets[0];
+      const rId = targetSheetEl.getAttribute('r:id') || targetSheetEl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+
+      const rels = Array.from(relsDoc.getElementsByTagName('Relationship'));
+      const targetRel = rels.find(r => r.getAttribute('Id') === rId);
+      if (!targetRel) throw new Error('Không tìm thấy liên kết sheet trong file Excel mẫu.');
+
+      let targetPath = targetRel.getAttribute('Target').replace(/^\/+/, '');
+      if (!targetPath.startsWith('xl/')) {
+        targetPath = 'xl/' + targetPath;
+      }
+
+      const sheetFile = zip.file(targetPath);
+      if (!sheetFile) throw new Error(`Không tìm thấy tệp "${targetPath}" bên trong file mẫu.`);
+
+      const sheetXmlStr = await sheetFile.async('string');
+      const sheetDoc = parser.parseFromString(sheetXmlStr, 'application/xml');
+      const ns = sheetDoc.documentElement.namespaceURI || 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+      const sheetData = sheetDoc.getElementsByTagName('sheetData')[0];
+      if (!sheetData) throw new Error('Cấu trúc sheetData không hợp lệ.');
+
+      // 2. Nạp sharedStrings.xml nếu có (để ghi chuỗi theo chuẩn Excel gốc)
+      let sstDoc = null;
+      let sstRoot = null;
+      let sstList = [];
+      let sstMap = new Map();
+      const sstFile = zip.file('xl/sharedStrings.xml');
+
+      if (sstFile) {
+        const sstXmlStr = await sstFile.async('string');
+        sstDoc = parser.parseFromString(sstXmlStr, 'application/xml');
+        sstRoot = sstDoc.documentElement;
+        const siNodes = Array.from(sstRoot.getElementsByTagName('si'));
+        siNodes.forEach((si, i) => {
+          const text = Array.from(si.getElementsByTagName('t')).map(t => t.textContent || '').join('');
+          sstList.push(text);
+          if (!sstMap.has(text)) sstMap.set(text, i);
+        });
+      }
+
+      function getOrAddSharedString(str) {
+        if (sstMap.has(str)) return sstMap.get(str);
+        const idx = sstList.length;
+        sstList.push(str);
+        sstMap.set(str, idx);
+        const sstNs = sstRoot.namespaceURI || ns;
+        const si = sstDoc.createElementNS(sstNs, 'si');
+        const t = sstDoc.createElementNS(sstNs, 't');
+        if (/^\s|\s$/.test(str)) {
+          t.setAttribute('xml:space', 'preserve');
+        }
+        t.textContent = str;
+        si.appendChild(t);
+        sstRoot.appendChild(si);
+        return idx;
+      }
+
+      // 3. Lập chỉ mục các dòng hiện có trong sheetData
+      const existingRowsMap = new Map();
+      let maxExistingRowNum = state.startRowIndex;
+      Array.from(sheetData.getElementsByTagName('row')).forEach(rEl => {
+        const rNum = parseInt(rEl.getAttribute('r'), 10);
+        if (!isNaN(rNum)) {
+          existingRowsMap.set(rNum, rEl);
+          if (rNum > maxExistingRowNum) maxExistingRowNum = rNum;
+        }
+      });
+
+      // Tìm dòng mẫu (template row) để sao chép style cho các dòng vượt quá số dòng có sẵn
+      let styleSourceRow = existingRowsMap.get(maxExistingRowNum) || existingRowsMap.get(state.startRowIndex);
+      const colStyleMap = new Map();
+      let styleRowAttrs = {};
+      if (styleSourceRow) {
+        Array.from(styleSourceRow.attributes).forEach(attr => {
+          if (attr.name !== 'r') styleRowAttrs[attr.name] = attr.value;
+        });
+        Array.from(styleSourceRow.getElementsByTagName('c')).forEach(cEl => {
+          const ref = cEl.getAttribute('r') || '';
+          const colLet = ref.replace(/\d+/g, '');
+          const sAttr = cEl.getAttribute('s');
+          if (colLet && sAttr !== null) {
+            colStyleMap.set(colLet, sAttr);
+          }
+        });
+      }
+
+      // Helper: đặt giá trị cho 1 ô (colNumber, value, isNumber)
+      function setCellValueInRow(rowEl, rowNum, colNum, value, isNumber = false) {
+        const colLet = colNumberToLetter(colNum);
+        const cellRef = `${colLet}${rowNum}`;
+        const cells = Array.from(rowEl.getElementsByTagName('c'));
+        let cellEl = cells.find(c => (c.getAttribute('r') || '').toUpperCase() === cellRef);
+
+        if (!cellEl) {
+          cellEl = sheetDoc.createElementNS(ns, 'c');
+          cellEl.setAttribute('r', cellRef);
+          if (colStyleMap.has(colLet)) {
+            cellEl.setAttribute('s', colStyleMap.get(colLet));
+          }
+          // Chèn đúng thứ tự cột tăng dần trong <row>
+          const insertBeforeEl = cells.find(c => {
+            const cCol = colLetterToNumber((c.getAttribute('r') || '').replace(/\d+/g, ''));
+            return cCol > colNum;
+          });
+          if (insertBeforeEl) {
+            rowEl.insertBefore(cellEl, insertBeforeEl);
+          } else {
+            rowEl.appendChild(cellEl);
+          }
+        }
+
+        // Xóa nội dung cũ (f, v, is)
+        while (cellEl.firstChild) {
+          cellEl.removeChild(cellEl.firstChild);
+        }
+
+        const strVal = value === null || value === undefined ? '' : String(value);
+
+        if (strVal === '') {
+          cellEl.removeAttribute('t');
+          return;
+        }
+
+        if (isNumber && !isNaN(Number(strVal))) {
+          cellEl.removeAttribute('t');
+          const vEl = sheetDoc.createElementNS(ns, 'v');
+          vEl.textContent = String(Number(strVal));
+          cellEl.appendChild(vEl);
+        } else if (sstDoc) {
+          const sIdx = getOrAddSharedString(strVal);
+          cellEl.setAttribute('t', 's');
+          const vEl = sheetDoc.createElementNS(ns, 'v');
+          vEl.textContent = String(sIdx);
+          cellEl.appendChild(vEl);
+        } else {
+          cellEl.setAttribute('t', 'inlineStr');
+          const isEl = sheetDoc.createElementNS(ns, 'is');
+          const tEl = sheetDoc.createElementNS(ns, 't');
+          if (/^\s|\s$/.test(strVal)) tEl.setAttribute('xml:space', 'preserve');
+          tEl.textContent = strVal;
+          isEl.appendChild(tEl);
+          cellEl.appendChild(isEl);
+        }
+      }
+
+      // 4. Ghi toàn bộ danh sách khách hàng vào các dòng từ startRowIndex
+      const enabledFields = STANDARD_FIELDS.filter(f => f.enabled && state.fieldMapping[f.key]);
+      let highestWrittenRow = state.startRowIndex;
+
+      state.guests.forEach((guest, idx) => {
+        const rowNum = state.startRowIndex + idx;
+        if (rowNum > highestWrittenRow) highestWrittenRow = rowNum;
+
+        let rowEl = existingRowsMap.get(rowNum);
+        const isNewRow = !rowEl;
+
+        if (!rowEl) {
+          rowEl = sheetDoc.createElementNS(ns, 'row');
+          rowEl.setAttribute('r', String(rowNum));
+          Object.entries(styleRowAttrs).forEach(([k, v]) => rowEl.setAttribute(k, v));
+
+          // Tạo sẵn các ô có style giống dòng mẫu để giữ đường viền đồng bộ
+          state.templateColumns.forEach(tc => {
+            const colLet = colNumberToLetter(tc.colNumber);
+            const cEl = sheetDoc.createElementNS(ns, 'c');
+            cEl.setAttribute('r', `${colLet}${rowNum}`);
+            if (colStyleMap.has(colLet)) {
+              cEl.setAttribute('s', colStyleMap.get(colLet));
+            }
+            rowEl.appendChild(cEl);
+          });
+
+          // Chèn dòng mới đúng thứ tự r tăng dần
+          const allRows = Array.from(sheetData.getElementsByTagName('row'));
+          const nextRowEl = allRows.find(r => parseInt(r.getAttribute('r'), 10) > rowNum);
+          if (nextRowEl) {
+            sheetData.insertBefore(rowEl, nextRowEl);
+          } else {
+            sheetData.appendChild(rowEl);
+          }
+          existingRowsMap.set(rowNum, rowEl);
+        }
+
+        // Ghi STT nếu file mẫu có cột STT
+        if (state.sttColNumber) {
+          setCellValueInRow(rowEl, rowNum, state.sttColNumber, idx + 1, true);
+        }
+
+        // Chỉ ghi đúng các trường người dùng đã chọn & khớp cột
+        enabledFields.forEach(field => {
+          const colNum = parseInt(state.fieldMapping[field.key], 10);
+          if (!colNum) return;
+          const val = field.key === 'national' ? normalizeNational(guest[field.key]) : (guest[field.key] || '');
+          setCellValueInRow(rowEl, rowNum, colNum, val, false);
+        });
+
+        // Với dòng mới mở rộng, đảm bảo các cột không chỉ định để trống
+        if (isNewRow) {
+          // Đã tạo ô trống có style ở trên
+        }
+      });
+
+      // 5. Cập nhật thẻ <dimension> nếu số dòng mở rộng vượt quá phạm vi cũ
+      const dimEl = sheetDoc.getElementsByTagName('dimension')[0];
+      if (dimEl) {
+        const oldRef = dimEl.getAttribute('ref') || '';
+        const match = oldRef.match(/^([A-Z]+\d+):([A-Z]+)(\d+)$/i);
+        if (match) {
+          const oldEndRow = parseInt(match[3], 10);
+          if (highestWrittenRow > oldEndRow) {
+            dimEl.setAttribute('ref', `${match[1]}:${match[2]}${highestWrittenRow}`);
+          }
+        }
+      }
+
+      // 6. Ghi lại sheet XML & sharedStrings.xml vào gói ZIP
+      zip.file(targetPath, serializer.serializeToString(sheetDoc));
+
+      if (sstDoc && sstRoot) {
+        sstRoot.setAttribute('uniqueCount', String(sstList.length));
+        const curCount = parseInt(sstRoot.getAttribute('count') || '0', 10);
+        sstRoot.setAttribute('count', String(Math.max(curCount, sstList.length)));
+        zip.file('xl/sharedStrings.xml', serializer.serializeToString(sstDoc));
+      }
+
+      // Loại bỏ calcChain.xml nếu có để tránh Excel báo lỗi bộ nhớ đệm công thức
+      if (zip.file('xl/calcChain.xml')) {
+        zip.remove('xl/calcChain.xml');
+      }
+
+      return await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        compression: 'DEFLATE',
+      });
+    }
+
+    /**
+     * Tạo file Excel mới sạch đẹp bằng ExcelJS khi người dùng không nạp file mẫu
+     */
+    async function exportFreshExcelWithExcelJS() {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Guest List');
+
+      const activeFields = STANDARD_FIELDS.filter(f => f.enabled);
+      const headers = ['STT', ...activeFields.map(f => f.label)];
+      const headerRow = ws.addRow(headers);
+
+      headerRow.font = { name: 'Inter', bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+      headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+      headerRow.height = 26;
+
+      state.guests.forEach((guest, idx) => {
+        const vals = [
+          idx + 1,
+          ...activeFields.map(f => f.key === 'national' ? normalizeNational(guest[f.key]) : (guest[f.key] || ''))
+        ];
+        const row = ws.addRow(vals);
+        row.font = { name: 'Inter', size: 10 };
+        row.alignment = { vertical: 'middle' };
+        row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+
+      ws.columns.forEach((col, i) => {
+        col.width = i === 0 ? 8 : (i === 1 ? 30 : 18);
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
+    // =========================================================================
+    // UTILITY HELPERS (DROPZONE, BASE64, COLUMN CONVERTERS, TOAST, MODAL)
+    // =========================================================================
+    function setupDropzone(zoneEl, onFilesDropped) {
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+        zoneEl.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        zoneEl.addEventListener(ev, () => {
+          zoneEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(ev => {
+        zoneEl.addEventListener(ev, () => {
+          zoneEl.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+        });
+      });
+
+      zoneEl.addEventListener('drop', (e) => {
+        if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+          onFilesDropped(e.dataTransfer.files);
+        }
+      });
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const commaIdx = res.indexOf(',');
+          resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error('Lỗi đọc tệp sang Base64'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function colNumberToLetter(num) {
+      let letter = '';
+      let n = num;
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        letter = String.fromCharCode(65 + rem) + letter;
+        n = Math.floor((n - 1) / 26);
+      }
+      return letter;
+    }
+
+    function colLetterToNumber(letters) {
+      let num = 0;
+      const upper = String(letters || '').toUpperCase();
+      for (let i = 0; i < upper.length; i++) {
+        num = num * 26 + (upper.charCodeAt(i) - 64);
+      }
+      return num;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error:   'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        info:    'bg-slate-800 dark:bg-slate-700 text-white border-slate-700 dark:border-slate-600',
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error:   'x-circle',
+        warning: 'alert-triangle',
+        info:    'info',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0 mt-0.5"></i><span class="flex-1 leading-snug">${escapeHtml(message)}</span>`;
+
+      el.toastContainer.appendChild(toast);
+      if (window.lucide) lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    let modalConfirmCallback = null;
+    function showConfirmModal(title, message, onConfirm) {
+      el.modalTitle.textContent = title;
+      el.modalMessage.textContent = message;
+      modalConfirmCallback = onConfirm;
+      el.confirmModal.classList.remove('hidden');
+      el.confirmModal.classList.add('flex');
+    }
+
+    function hideConfirmModal() {
+      el.confirmModal.classList.add('hidden');
+      el.confirmModal.classList.remove('flex');
+      modalConfirmCallback = null;
+    }
+
+    el.modalCancel.addEventListener('click', hideConfirmModal);
+    el.modalConfirm.addEventListener('click', () => {
+      const cb = modalConfirmCallback;
+      hideConfirmModal();
+      if (typeof cb === 'function') cb();
+    });
+
+    // Khởi chạy ứng dụng khi trang tải xong
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
