@@ -1962,7 +1962,7 @@ QUY TẮC CHUẨN HÓA BẮT BUỘC:
      * Gọi Gemini API có cơ chế tự động thử lại (exponential backoff) & tự động chuyển model nếu tài khoản yêu cầu
      */
     async function callGeminiWithRetry(apiKey, payload) {
-      const candidateModels = ['gemini-3-flash-preview', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+      const candidateModels = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
       let lastError = null;
 
       for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
