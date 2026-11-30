@@ -485,8 +485,7 @@
       ['VN', 'VNM', 'VIETNAM', 'VIET NAM', 'VIETNAMESE'],
       ['JP', 'JPN', 'JAPAN', 'JAPANESE'],
       ['BH', 'BHR', 'BAHRAIN', 'BAHRAINI', 'KINGDOM OF BAHRAIN'],
-      ['KR', 'KOR', 'KS', 'KRS', 'ROK', 'KOREA', 'SOUTH KOREA', 'KOREA S', 'KOREA SOUTH', 'S KOREA', 'KOREAN', 'REPUBLIC OF KOREA'],
-      ['KP', 'PRK', 'KN', 'DPRK', 'NORTH KOREA', 'KOREA N', 'KOREA NORTH', 'N KOREA'],
+      ['KR', 'KOR', 'KOREA', 'SOUTH KOREA', 'KOREAN', 'REPUBLIC OF KOREA'],
       ['CN', 'CHN', 'CHINA', 'CHINESE', 'PRC'],
       ['TW', 'TWN', 'TAIWAN', 'TAIWANESE'],
       ['HK', 'HKG', 'HONG KONG', 'HONGKONG'],
@@ -500,9 +499,9 @@
       ['BN', 'BRN', 'BRUNEI', 'BRUNEIAN'],
       ['IN', 'IND', 'INDIA', 'INDIAN'],
       ['AU', 'AUS', 'AUSTRALIA', 'AUSTRALIAN'],
-      ['NZ', 'NZL', 'NEW ZEALAND', 'NEWZEALAND', 'NEW ZEALANDER'],
-      ['US', 'USA', 'U S A', 'UNITED STATES', 'UNITED STATES OF AMERICA', 'AMERICA', 'AMERICAN'],
-      ['GB', 'GBR', 'UK', 'U K', 'UNITED KINGDOM', 'BRITAIN', 'GREAT BRITAIN', 'BRITISH', 'ENGLAND', 'ENGLISH'],
+      ['NZ', 'NZL', 'NEW ZEALAND', 'NEW ZEALANDER'],
+      ['US', 'USA', 'UNITED STATES', 'UNITED STATES OF AMERICA', 'AMERICA', 'AMERICAN'],
+      ['GB', 'GBR', 'UK', 'UNITED KINGDOM', 'BRITAIN', 'GREAT BRITAIN', 'BRITISH', 'ENGLAND', 'ENGLISH'],
       ['CA', 'CAN', 'CANADA', 'CANADIAN'],
       ['FR', 'FRA', 'FRANCE', 'FRENCH'],
       ['DE', 'DEU', 'GERMANY', 'GERMAN'],
@@ -519,12 +518,12 @@
       ['FI', 'FIN', 'FINLAND', 'FINNISH'],
       ['IE', 'IRL', 'IRELAND', 'IRISH'],
       ['PL', 'POL', 'POLAND', 'POLISH'],
-      ['CZ', 'CZE', 'CZECH', 'CZECHIA', 'CZECH REP', 'CZECH REPUBLIC'],
-      ['RU', 'RUS', 'RUSSIA', 'RUSSIAN', 'RUSSIAN FED', 'RUSSIAN FEDERATION'],
+      ['CZ', 'CZE', 'CZECH', 'CZECHIA', 'CZECH REPUBLIC'],
+      ['RU', 'RUS', 'RUSSIA', 'RUSSIAN', 'RUSSIAN FEDERATION'],
       ['UA', 'UKR', 'UKRAINE', 'UKRAINIAN'],
       ['TR', 'TUR', 'TURKEY', 'TURKIYE', 'TURKISH'],
       ['IL', 'ISR', 'ISRAEL', 'ISRAELI'],
-      ['AE', 'ARE', 'UAE', 'U A E', 'UNITED ARAB EMIRATES', 'EMIRATI'],
+      ['AE', 'ARE', 'UAE', 'UNITED ARAB EMIRATES', 'EMIRATI'],
       ['SA', 'SAU', 'SAUDI ARABIA', 'SAUDI'],
       ['QA', 'QAT', 'QATAR', 'QATARI'],
       ['KW', 'KWT', 'KUWAIT', 'KUWAITI'],
@@ -532,7 +531,7 @@
       ['BR', 'BRA', 'BRAZIL', 'BRAZILIAN'],
       ['MX', 'MEX', 'MEXICO', 'MEXICAN'],
       ['AR', 'ARG', 'ARGENTINA', 'ARGENTINIAN'],
-      ['ZA', 'ZAF', 'SOUTH AFRICA', 'SOUTHAFRICA', 'SOUTH AFRICAN'],
+      ['ZA', 'ZAF', 'SOUTH AFRICA', 'SOUTH AFRICAN'],
       ['EG', 'EGY', 'EGYPT', 'EGYPTIAN'],
     ];
 
@@ -817,14 +816,12 @@
         for (let r = startRow; r < rows.length; r++) {
           const row = rows[r];
           if (!row) continue;
-          const code = String(row[codeCol] ?? '').trim().toUpperCase();
-          // Giữ nguyên chính xác chuỗi gốc trong cột National (kể cả dấu chấm/khoảng trắng đầu nếu DB định nghĩa vậy)
-          const rawNational = String(row[natCol] ?? '').replace(/[\r\n]+/g, '');
-          const nationalTrimUpper = rawNational.trim().toUpperCase();
-          if (!nationalTrimUpper) continue;
+          const code = String(row[codeCol] || '').trim().toUpperCase();
+          const national = String(row[natCol] || '').trim().toUpperCase();
+          if (!national) continue;
           // Bỏ qua dòng tiêu đề nếu không phát hiện ở bước trên
-          if (r === 0 && (code === 'CODE' || nationalTrimUpper === 'NATIONAL' || nationalTrimUpper === 'NATIONALITY')) continue;
-          entries.push({ code, national: rawNational });
+          if (r === 0 && (code === 'CODE' || national === 'NATIONAL' || national === 'NATIONALITY')) continue;
+          entries.push({ code, national });
         }
 
         if (entries.length === 0) {
@@ -864,27 +861,6 @@
       return token.replace(/^THE\s+/, '').replace(/S$/, '').trim();
     }
 
-    function expandCanonicalTokens(cleanedToken) {
-      const abbrMap = {
-        S: 'SOUTH',
-        N: 'NORTH',
-        E: 'EAST',
-        W: 'WEST',
-        REP: 'REPUBLIC',
-        FED: 'FEDERATION',
-        IS: 'ISLAND',
-        ISL: 'ISLAND',
-        ST: 'SAINT',
-      };
-      return cleanedToken
-        .split(' ')
-        .filter(t => t && t !== 'THE' && t !== 'OF')
-        .map(t => abbrMap[t] || t)
-        .map(t => (t.length > 3 ? t.replace(/S$/, '') : t))
-        .sort()
-        .join(' ');
-    }
-
     function normalizeNational(rawVal) {
       const cleaned = cleanCountryToken(rawVal);
       if (!cleaned) return '';
@@ -892,8 +868,6 @@
       if (state.countryDb.length > 0) {
         const cleanedNoThe = cleaned.replace(/^THE\s+/, '');
         const cleanedStem = stripLeadingTheAndPlural(cleaned);
-        const cleanedNoSpace = cleanedNoThe.replace(/\s+/g, '');
-        const cleanedCanonical = expandCanonicalTokens(cleaned);
 
         // 1. Khớp trực tiếp theo cột code hoặc National
         for (const entry of state.countryDb) {
@@ -904,17 +878,15 @@
           }
         }
 
-        // 2. Khớp theo dạng số ít / số nhiều hoặc bỏ khoảng trắng (VD: NETHERLANDS <-> NETHERLAND, HONG KONG <-> HONGKONG)
+        // 2. Khớp theo dạng số ít / số nhiều (VD: NETHERLANDS <-> NETHERLAND, PHILIPPINES <-> PHILIPPINE)
         for (const entry of state.countryDb) {
-          const eNat = cleanCountryToken(entry.national);
-          const eNatStem = stripLeadingTheAndPlural(eNat);
-          const eNatNoSpace = eNat.replace(/^THE\s+/, '').replace(/\s+/g, '');
-          if ((cleanedStem && cleanedStem === eNatStem) || (cleanedNoSpace && cleanedNoSpace === eNatNoSpace)) {
+          const eNatStem = stripLeadingTheAndPlural(cleanCountryToken(entry.national));
+          if (cleanedStem && cleanedStem === eNatStem) {
             return entry.national;
           }
         }
 
-        // 3. Khớp thông qua bảng nhóm đồng nghĩa (ISO-2, ISO-3, tên tiếng Anh, viết tắt như KOREA.S)
+        // 3. Khớp thông qua bảng nhóm đồng nghĩa (ISO-2, ISO-3, tên tiếng Anh, quốc tịch)
         const matchedGroup = COUNTRY_ALIAS_GROUPS.find(group =>
           group.some(alias => {
             const aClean = cleanCountryToken(alias);
@@ -930,16 +902,6 @@
             const eNat = cleanCountryToken(entry.national);
             const eNatStem = stripLeadingTheAndPlural(eNat);
             if (groupSet.has(eCode) || groupSet.has(eNat) || groupStemSet.has(eNatStem)) {
-              return entry.national;
-            }
-          }
-        }
-
-        // 4. Khớp thông minh theo từ khóa mở rộng & đảo thứ tự (VD: "SOUTH KOREA" <-> "KOREA.S", "CZECH REPUBLIC" <-> "CZECH REP")
-        if (cleanedCanonical) {
-          for (const entry of state.countryDb) {
-            const eNatCanonical = expandCanonicalTokens(cleanCountryToken(entry.national));
-            if (eNatCanonical && eNatCanonical === cleanedCanonical) {
               return entry.national;
             }
           }
@@ -1831,11 +1793,6 @@
       try {
         const parts = [];
 
-        // Nếu người dùng đã nạp Database Quốc tịch (posdb_country.xlsx), nhúng danh sách chuẩn để AI đối chiếu trực tiếp
-        const dbReferenceBlock = state.countryDb.length > 0
-          ? `\n\nDANH SÁCH DATABASE QUỐC TỊCH CHUẨN (định dạng code => National):\n${state.countryDb.map(e => `${e.code || '-'} => "${e.national}"`).join('\n')}\nBẮT BUỘC tra cứu quốc tịch/mã quốc gia của khách trong danh sách trên và trả về ĐÚNG CHÍNH XÁC từng ký tự của giá trị National trong ngoặc kép (ví dụ thấy South Korea / KR / KOR thì trả về đúng chuỗi National tương ứng trong danh sách như " KOREA.S" hoặc "KOREA.S").`
-          : '';
-
         // Hướng dẫn hệ thống chi tiết
         const systemInstruction = `Bạn là chuyên gia phân tích dữ liệu du lịch và trích xuất thông tin hộ chiếu/khách hàng với độ chính xác tuyệt đối.
 Hãy đọc TẤT CẢ các nguồn đầu vào được cung cấp (PDF nhiều trang, ảnh chụp hộ chiếu, ảnh email booking, văn bản Word/Excel/PowerPoint/Outlook Email/tin nhắn dán vào) và tổng hợp thành MỘT danh sách JSON duy nhất chứa tất cả các khách hàng tìm được.
@@ -1847,9 +1804,9 @@ QUY TẮC CHUẨN HÓA BẮT BUỘC:
 4. passport: Số hộ chiếu / CCCD chính xác từng ký tự (đối chiếu kỹ số 0 và chữ O, số 1 và chữ I với dòng MRZ nếu có).
 5. dateIssue: Ngày cấp hộ chiếu định dạng dd/MM/yyyy (nếu nguồn không có thông tin này thì để chuỗi rỗng "").
 6. visaValid: Ngày hết hạn hộ chiếu (Valid until / Date of expiry) hoặc hạn Visa định dạng dd/MM/yyyy (nếu nguồn không có thì để chuỗi rỗng "").
-7. national: ${state.countryDb.length > 0 ? 'BẮT BUỘC chọn ĐÚNG CHÍNH XÁC giá trị National tương ứng trong DANH SÁCH DATABASE QUỐC TỊCH CHUẨN bên dưới (giữ nguyên dấu chấm, viết tắt, khoảng trắng y hệt Database).' : 'Tên quốc gia hoặc mã quốc gia bằng TIẾNG ANH VIẾT IN HOA (ví dụ: PHILIPPINES, JAPAN, BAHRAIN, VIETNAM, NETHERLANDS, USA, FRANCE...). Nếu hộ chiếu ghi mã 3 chữ cái (PHL, JPN, BHR, NLD) hãy chuyển sang tên quốc gia tiếng Anh IN HOA tương ứng.'}
+7. national: Tên quốc gia hoặc mã quốc gia bằng TIẾNG ANH VIẾT IN HOA (ví dụ: PHILIPPINES, JAPAN, BAHRAIN, VIETNAM, NETHERLANDS, USA, FRANCE...). Nếu hộ chiếu ghi mã 3 chữ cái (PHL, JPN, BHR, NLD) hãy chuyển sang tên quốc gia tiếng Anh IN HOA tương ứng.
 8. source: Tên ngắn gọn của tệp/nguồn chứa thông tin khách đó (ví dụ: "PDF trang 1", "Ảnh email", "Email .msg").
-9. Không bỏ sót bất kỳ trang nào trong PDF nhiều trang và không bỏ sót khách nào trong email/bảng biểu.${dbReferenceBlock}`;
+9. Không bỏ sót bất kỳ trang nào trong PDF nhiều trang và không bỏ sót khách nào trong email/bảng biểu.`;
 
         parts.push({
           text: 'Hãy trích xuất toàn bộ danh sách khách hàng từ các nguồn dữ liệu đính kèm sau đây và trả về mảng JSON theo đúng schema yêu cầu.'
@@ -1962,7 +1919,7 @@ QUY TẮC CHUẨN HÓA BẮT BUỘC:
      * Gọi Gemini API có cơ chế tự động thử lại (exponential backoff) & tự động chuyển model nếu tài khoản yêu cầu
      */
     async function callGeminiWithRetry(apiKey, payload) {
-      const candidateModels = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+      const candidateModels = ['gemini-3-flash-preview', 'gemini-3.0-flash', 'gemini-2.5-flash'];
       let lastError = null;
 
       for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
