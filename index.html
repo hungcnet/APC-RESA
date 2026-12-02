@@ -226,6 +226,11 @@
               <input id="start-row-input" type="number" min="2" value="2" class="w-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2 py-1.5 text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
+
+          <label class="flex items-center gap-2 pt-1 text-xs text-emerald-900 dark:text-emerald-200 cursor-pointer select-none">
+            <input id="clear-trailing-rows-cb" type="checkbox" checked class="rounded border-emerald-300 dark:border-emerald-700 text-emerald-600 focus:ring-emerald-500" />
+            <span>Xóa dữ liệu cũ dư thừa phía dưới (giữ nguyên khung viền)</span>
+          </label>
         </div>
 
         <!-- Country Database (posdb_country.xlsx) -->
@@ -361,12 +366,22 @@
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">
               Kiểm tra, chỉnh sửa & Xuất file Excel
               <span id="guest-count-badge" class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0 khách</span>
+              <span id="duplicate-count-badge" class="hidden ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">0 trùng</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Nhấp trực tiếp vào bất kỳ ô nào bên dưới để chỉnh sửa trước khi xuất file</p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="dedupe-btn"
+            type="button"
+            class="hidden px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800/60 rounded-xl transition flex items-center gap-1.5"
+          >
+            <i data-lucide="copy-x" class="w-3.5 h-3.5"></i>
+            Xóa dòng trùng
+          </button>
+
           <button
             id="add-row-btn"
             type="button"
@@ -571,6 +586,7 @@
       excelStatsBadge: document.getElementById('excel-stats-badge'),
       sheetSelect: document.getElementById('sheet-select'),
       startRowInput: document.getElementById('start-row-input'),
+      clearTrailingRowsCb: document.getElementById('clear-trailing-rows-cb'),
       clearTemplateBtn: document.getElementById('clear-template-btn'),
       countryDbInput: document.getElementById('country-db-input'),
       countryDbStatus: document.getElementById('country-db-status'),
@@ -590,6 +606,8 @@
       progressBox: document.getElementById('progress-box'),
       progressStatus: document.getElementById('progress-status'),
       guestCountBadge: document.getElementById('guest-count-badge'),
+      duplicateCountBadge: document.getElementById('duplicate-count-badge'),
+      dedupeBtn: document.getElementById('dedupe-btn'),
       guestsTableBody: document.getElementById('guests-table-body'),
       addRowBtn: document.getElementById('add-row-btn'),
       clearTableBtn: document.getElementById('clear-table-btn'),
@@ -712,6 +730,33 @@
       el.extractBtn.addEventListener('click', runAIExtraction);
 
       // Bước 3: Bảng kiểm tra & Xuất Excel
+      el.dedupeBtn.addEventListener('click', () => {
+        const seenPassports = new Set();
+        const seenNameDob = new Set();
+        const before = state.guests.length;
+
+        state.guests = state.guests.filter(g => {
+          const pp = String(g.passport || '').trim().toUpperCase();
+          const fn = String(g.fullName || '').trim().toUpperCase();
+          const dob = String(g.dob || '').trim();
+
+          if (pp && seenPassports.has(pp)) return false;
+          if (fn && dob && seenNameDob.has(`${fn}|${dob}`)) return false;
+
+          if (pp) seenPassports.add(pp);
+          if (fn && dob) seenNameDob.add(`${fn}|${dob}`);
+          return true;
+        });
+
+        const removed = before - state.guests.length;
+        renderGuestsTable();
+        if (removed > 0) {
+          showToast(`Đã gộp và xóa ${removed} dòng khách trùng lặp.`, 'success');
+        } else {
+          showToast('Không còn dòng khách trùng lặp nào.', 'info');
+        }
+      });
+
       el.addRowBtn.addEventListener('click', () => {
         state.guests.push({
           fullName: '',
@@ -1896,28 +1941,41 @@ ${rules.join('\n')}`;
     async function runAIExtraction() {
       if (state.isExtracting) return;
 
+      const apiKey = (el.apiKeyInput.value || state.apiKey || '').trim();
+      if (!apiKey) {
+        showToast('Vui lòng nhập Gemini API Key ở cuối trang trước khi phân tích.', 'warning');
+        el.apiKeyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => el.apiKeyInput.focus(), 350);
+        return;
+      }
+
       const pastedText = el.pasteTextInput.value.trim();
       if (state.sourceItems.length === 0 && !pastedText) {
         showToast('Vui lòng tải lên ít nhất 1 file (PDF, Ảnh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) hoặc dán văn bản/ảnh chụp màn hình.', 'warning');
         return;
       }
 
-      const apiKey = (el.apiKeyInput.value || state.apiKey || '').trim();
       const batches = buildExtractionBatches(state.sourceItems, pastedText);
       const { systemInstruction, responseSchema } = buildDynamicExtractionConfig();
       const totalBatches = batches.length;
       const maxConcurrency = Math.min(3, totalBatches);
 
-      setExtractingState(
-        true,
-        totalBatches > 1
-          ? `Đang xử lý song song ${totalBatches} lô dữ liệu (tối đa ${maxConcurrency} luồng)...`
-          : 'Đang phân tích dữ liệu bằng Gemini AI (chế độ tốc độ cao)...'
-      );
-
+      const startTime = performance.now();
       let completedBatches = 0;
       let totalExtracted = 0;
       const batchErrors = [];
+
+      const getElapsedSec = () => ((performance.now() - startTime) / 1000).toFixed(1);
+      const updateProgressText = () => {
+        const baseText = totalBatches > 1
+          ? `Đang xử lý ${completedBatches}/${totalBatches} lô (${maxConcurrency} luồng) — tìm thấy ${totalExtracted} khách`
+          : 'Đang phân tích dữ liệu bằng Gemini AI';
+        el.progressStatus.textContent = `${baseText} (${getElapsedSec()}s)...`;
+      };
+
+      setExtractingState(true, '');
+      updateProgressText();
+      const timerId = setInterval(updateProgressText, 200);
 
       try {
         let nextBatchIdx = 0;
@@ -2007,10 +2065,7 @@ ${rules.join('\n')}`;
               batchErrors.push(err.message);
             } finally {
               completedBatches++;
-              setExtractingState(
-                true,
-                `Đã xử lý ${completedBatches}/${totalBatches} lô — tìm thấy ${totalExtracted} khách...`
-              );
+              updateProgressText();
             }
           }
         }
@@ -2018,19 +2073,21 @@ ${rules.join('\n')}`;
         const workers = Array.from({ length: maxConcurrency }, () => worker());
         await Promise.all(workers);
 
+        const totalSec = getElapsedSec();
         if (totalExtracted > 0 && batchErrors.length === 0) {
-          showToast(`Trích xuất thành công ${totalExtracted} khách hàng! Vui lòng kiểm tra lại bảng trước khi xuất Excel.`, 'success');
+          showToast(`Trích xuất thành công ${totalExtracted} khách hàng trong ${totalSec}s! Vui lòng kiểm tra lại bảng trước khi xuất Excel.`, 'success');
         } else if (totalExtracted > 0 && batchErrors.length > 0) {
-          showToast(`Đã trích xuất ${totalExtracted} khách, nhưng ${batchErrors.length}/${totalBatches} lô gặp lỗi: ${batchErrors[0]}`, 'warning');
+          showToast(`Đã trích xuất ${totalExtracted} khách (${totalSec}s), nhưng ${batchErrors.length}/${totalBatches} lô gặp lỗi: ${batchErrors[0]}`, 'warning');
         } else if (batchErrors.length > 0) {
-          showToast('Lỗi khi gọi Gemini AI: ' + batchErrors[0], 'error');
+          showToast(`Lỗi khi gọi Gemini AI (${totalSec}s): ${batchErrors[0]}`, 'error');
         } else {
-          showToast('Không tìm thấy thông tin khách hàng nào trong các nguồn đã chọn.', 'warning');
+          showToast(`Không tìm thấy thông tin khách hàng nào trong các nguồn đã chọn (${totalSec}s).`, 'warning');
         }
       } catch (err) {
         console.error(err);
         showToast('Lỗi khi gọi Gemini AI: ' + err.message, 'error');
       } finally {
+        clearInterval(timerId);
         setExtractingState(false);
       }
     }
@@ -2156,10 +2213,53 @@ ${rules.join('\n')}`;
     // =========================================================================
     // STEP 3: INTERACTIVE REVIEW TABLE
     // =========================================================================
+    function findDuplicateIndices() {
+      const passportMap = new Map();
+      const nameDobMap = new Map();
+      const dupSet = new Set();
+
+      state.guests.forEach((g, idx) => {
+        const pp = String(g.passport || '').trim().toUpperCase();
+        const fn = String(g.fullName || '').trim().toUpperCase();
+        const dob = String(g.dob || '').trim();
+
+        if (pp) {
+          if (passportMap.has(pp)) {
+            dupSet.add(passportMap.get(pp));
+            dupSet.add(idx);
+          } else {
+            passportMap.set(pp, idx);
+          }
+        }
+
+        if (fn && dob) {
+          const key = `${fn}|${dob}`;
+          if (nameDobMap.has(key)) {
+            dupSet.add(nameDobMap.get(key));
+            dupSet.add(idx);
+          } else {
+            nameDobMap.set(key, idx);
+          }
+        }
+      });
+
+      return dupSet;
+    }
+
     function renderGuestsTable() {
       el.guestCountBadge.textContent = `${state.guests.length} khách`;
       el.exportExcelBtn.disabled = state.guests.length === 0;
       el.guestsTableBody.innerHTML = '';
+
+      const dupIndices = findDuplicateIndices();
+      if (dupIndices.size > 0) {
+        el.duplicateCountBadge.textContent = `${dupIndices.size} dòng trùng`;
+        el.duplicateCountBadge.classList.remove('hidden');
+        el.dedupeBtn.classList.remove('hidden');
+      } else {
+        el.duplicateCountBadge.classList.add('hidden');
+        el.dedupeBtn.classList.add('hidden');
+      }
 
       if (state.guests.length === 0) {
         el.guestsTableBody.innerHTML = `
@@ -2178,13 +2278,18 @@ ${rules.join('\n')}`;
       }
 
       state.guests.forEach((guest, idx) => {
+        const isDup = dupIndices.has(idx);
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition';
+        tr.className = isDup
+          ? 'bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition'
+          : 'hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition';
 
         // STT
         const tdStt = document.createElement('td');
         tdStt.className = 'py-2 px-3 text-center font-semibold text-slate-500 dark:text-slate-400';
-        tdStt.textContent = idx + 1;
+        tdStt.innerHTML = isDup
+          ? `<span>${idx + 1}</span><span class="block text-[10px] font-bold text-amber-600 dark:text-amber-400">Trùng</span>`
+          : String(idx + 1);
         tr.appendChild(tdStt);
 
         // 7 Editable Fields
@@ -2233,6 +2338,11 @@ ${rules.join('\n')}`;
                   inp.value = norm;
                   state.guests[idx].national = norm;
                 }
+              });
+            }
+            if (col.key === 'fullName' || col.key === 'dob' || col.key === 'passport') {
+              inp.addEventListener('change', () => {
+                renderGuestsTable();
               });
             }
             td.appendChild(inp);
@@ -2524,6 +2634,24 @@ ${rules.join('\n')}`;
           // Đã tạo ô trống có style ở trên
         }
       });
+
+      // 4b. Xóa sạch giá trị ở các dòng dữ liệu cũ dư thừa phía dưới (giữ nguyên style/border)
+      const shouldClearTrailing = el.clearTrailingRowsCb ? el.clearTrailingRowsCb.checked : true;
+      if (shouldClearTrailing) {
+        for (const [rNum, rEl] of existingRowsMap.entries()) {
+          if (rNum > highestWrittenRow) {
+            if (state.sttColNumber) {
+              setCellValueInRow(rEl, rNum, state.sttColNumber, '', false);
+            }
+            enabledFields.forEach(field => {
+              const colNum = parseInt(state.fieldMapping[field.key], 10);
+              if (colNum) {
+                setCellValueInRow(rEl, rNum, colNum, '', false);
+              }
+            });
+          }
+        }
+      }
 
       // 5. Cập nhật thẻ <dimension> nếu số dòng mở rộng vượt quá phạm vi cũ
       const dimEl = sheetDoc.getElementsByTagName('dimension')[0];
