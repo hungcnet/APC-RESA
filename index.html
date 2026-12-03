@@ -52,9 +52,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    /* Ẩn nút con mắt hiện mật khẩu mặc định của trình duyệt (Edge/IE) trên ô API Key */
-    #api-key-input::-ms-reveal,
-    #api-key-input::-ms-clear {
+    /* Ẩn nút con mắt hiện mật khẩu mặc định của trình duyệt (Edge/IE) trên các ô API Key */
+    .api-key-input::-ms-reveal,
+    .api-key-input::-ms-clear {
       display: none;
     }
   </style>
@@ -152,7 +152,7 @@
 
         <div>
           <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">Guest Data Extractor Pro</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Tổng hợp dữ liệu khách đa nguồn (PDF, Ảnh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) vào Excel chuẩn định dạng</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tổng hợp dữ liệu khách đa nguồn (PDF, Ảnh, Âm thanh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) vào Excel chuẩn định dạng</p>
         </div>
       </div>
 
@@ -297,9 +297,9 @@
           <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 group-hover:scale-105 transition flex items-center justify-center mb-2">
             <i data-lucide="files" class="w-5 h-5"></i>
           </div>
-          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Kéo thả nhiều file: PDF, Ảnh, Word, Excel, PowerPoint, Outlook Email, File nén</p>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hỗ trợ <span class="font-medium">.pdf, .jpg, .png, .docx, .xlsx, .xls, .pptx, .msg, .zip, .7z, .rar</span> hoặc nhấn <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200">Ctrl + V</kbd> dán ảnh</p>
-          <input id="source-files-input" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.xls,.csv,.pptx,.msg,.txt,.zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.xz" class="hidden" />
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Kéo thả nhiều file: PDF, Ảnh, Âm thanh, Word, Excel, PowerPoint, Outlook Email, File nén</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hỗ trợ <span class="font-medium">.pdf, .jpg, .png, .mp3, .wav, .m4a, .docx, .xlsx, .pptx, .msg, .zip, .7z, .rar</span> hoặc <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200">Ctrl + V</kbd> dán ảnh</p>
+          <input id="source-files-input" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.mp3,.wav,.m4a,.ogg,.webm,.aac,.flac,.docx,.xlsx,.xls,.csv,.pptx,.msg,.txt,.zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.xz" class="hidden" />
         </label>
 
         <!-- Attached Files & Pasted Screenshots Queue -->
@@ -329,30 +329,48 @@
           ></textarea>
         </div>
 
-        <!-- Action Bar -->
-        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500 dark:text-indigo-400 shrink-0"></i>
-            <span>Chuẩn hóa tự động: <strong class="text-slate-700 dark:text-slate-200">dd/MM/yyyy</strong>, Tên <strong class="text-slate-700 dark:text-slate-200">IN HOA</strong>, Quốc gia chuẩn</span>
+        <!-- Action Bar & AI Mode Selector -->
+        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500 dark:text-indigo-400 shrink-0"></i>
+              <span>Chuẩn hóa: <strong class="text-slate-700 dark:text-slate-200">dd/MM/yyyy</strong>, Tên <strong class="text-slate-700 dark:text-slate-200">IN HOA</strong>, Quốc gia chuẩn · <span class="text-emerald-600 dark:text-emerald-400 font-medium">Interactions API (Không lưu server)</span></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="ai-mode-select" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Chế độ AI:</label>
+              <select id="ai-mode-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="fast" selected>Nhanh (Gemini 3.5 Flash-Lite)</option>
+                <option value="balanced">Chuẩn xác (Gemini 4 Hydrogen)</option>
+                <option value="deep">Chuyên sâu / Ảnh mờ (Hydrogen · High)</option>
+              </select>
+            </div>
           </div>
 
-          <button
-            id="extract-btn"
-            type="button"
-            class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-200 dark:shadow-indigo-950/60 hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <i data-lucide="wand-2" class="w-4 h-4"></i>
-            <span id="extract-btn-text">Phân tích & Tổng hợp bằng AI</span>
-          </button>
+          <div class="flex items-center justify-end">
+            <button
+              id="extract-btn"
+              type="button"
+              class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-200 dark:shadow-indigo-950/60 hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span id="extract-btn-text">Phân tích & Tổng hợp bằng AI</span>
+            </button>
+          </div>
         </div>
 
         <!-- Progress Indicator -->
-        <div id="progress-box" class="hidden mt-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 flex items-center gap-3">
-          <svg class="animate-spin h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          <span id="progress-status" class="text-xs font-medium text-indigo-800 dark:text-indigo-300">Đang gửi dữ liệu tới Gemini AI để trích xuất...</span>
+        <div id="progress-box" class="hidden mt-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <svg class="animate-spin h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="progress-status" class="text-xs font-medium text-indigo-800 dark:text-indigo-300 truncate">Đang gửi dữ liệu tới Gemini AI để trích xuất...</span>
+          </div>
+          <button id="cancel-extract-btn" type="button" class="px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 rounded-lg transition shrink-0">
+            Dừng
+          </button>
         </div>
       </section>
     </div>
@@ -373,13 +391,54 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Search filter -->
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="table-search-input"
+              type="text"
+              placeholder="Tìm tên, hộ chiếu, quốc tịch..."
+              class="w-44 sm:w-52 pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+
+          <button
+            id="ai-audit-btn"
+            type="button"
+            title="Dùng Gemini 3.5 Flash-Lite (dự phòng Gemini 4 Hydrogen) rà soát lỗi hộ chiếu, ngày hết hạn, giới tính, tên & National theo Database"
+            class="px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 border border-violet-200 dark:border-violet-800/60 rounded-xl transition flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+            Rà soát lỗi AI
+          </button>
+
+          <button
+            id="ai-assistant-toggle-btn"
+            type="button"
+            title="Hỏi đáp & ra lệnh chỉnh sửa bảng theo nhiều lượt (Interactions API)"
+            class="px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800/60 rounded-xl transition flex items-center gap-1.5"
+          >
+            <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+            Trợ lý AI
+          </button>
+
           <button
             id="dedupe-btn"
             type="button"
             class="hidden px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800/60 rounded-xl transition flex items-center gap-1.5"
           >
             <i data-lucide="copy-x" class="w-3.5 h-3.5"></i>
-            Xóa dòng trùng
+            Gộp & xóa trùng
+          </button>
+
+          <button
+            id="undo-table-btn"
+            type="button"
+            class="hidden px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5"
+            title="Hoàn tác thao tác bảng gần nhất"
+          >
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            Hoàn tác
           </button>
 
           <button
@@ -408,6 +467,62 @@
             <i data-lucide="download" class="w-4 h-4"></i>
             Xuất file Excel (.xlsx)
           </button>
+        </div>
+      </div>
+
+      <!-- AI Audit & Stateful Multi-turn Assistant Panel (Interactions API) -->
+      <div id="ai-panel" class="hidden border-b border-slate-200 dark:border-slate-800 bg-gradient-to-br from-indigo-50/60 via-white to-violet-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h3 id="ai-panel-title" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Trợ lý AI & Rà soát dữ liệu (Gemini 3.5 Flash-Lite · Interactions API)</h3>
+              <p id="ai-panel-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Hỏi đáp thống kê, lọc khách hoặc ra lệnh chỉnh sửa hàng loạt theo ngữ cảnh nhiều lượt.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="ai-session-badge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Đang giữ ngữ cảnh đa lượt</span>
+            <button id="ai-clear-highlight-btn" type="button" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 hover:bg-amber-200 transition">Bỏ đánh dấu lọc</button>
+            <button id="ai-reset-chat-btn" type="button" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Phiên mới</button>
+            <button id="ai-panel-close-btn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Đóng bảng AI">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Audit Results Area -->
+        <div id="ai-audit-results" class="hidden space-y-2"></div>
+
+        <!-- Multi-turn Assistant Chat Area -->
+        <div id="ai-chat-section" class="space-y-2.5">
+          <div id="ai-chat-history" class="hidden max-h-60 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-white/80 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-xs"></div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-ai-prompt="Thống kê nhanh số lượng khách theo quốc tịch, giới tính và chỉ ra thông tin còn thiếu." class="ai-quick-chip px-2.5 py-1 text-[11px] font-medium rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Thống kê đoàn</button>
+            <button type="button" data-ai-prompt="Đánh dấu các khách có hộ chiếu hết hạn hoặc còn hạn dưới 6 tháng tính từ hôm nay." class="ai-quick-chip px-2.5 py-1 text-[11px] font-medium rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Tìm hộ chiếu sắp hết hạn</button>
+            <button type="button" data-ai-prompt="Xóa các danh xưng thừa (MR, MRS, MS, MISS, DR, CHD, INF) khỏi cột fullName cho toàn bộ bảng." class="ai-quick-chip px-2.5 py-1 text-[11px] font-medium rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Xóa MR/MS khỏi tên</button>
+            <button type="button" data-ai-prompt="Bỏ dấu tiếng Việt ở cột fullName và chuyển toàn bộ sang IN HOA chuẩn không dấu." class="ai-quick-chip px-2.5 py-1 text-[11px] font-medium rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">Tên IN HOA không dấu</button>
+          </div>
+
+          <div class="flex gap-2">
+            <input
+              id="ai-chat-input"
+              type="text"
+              placeholder="Ví dụ: 'Tìm khách thiếu số hộ chiếu' hoặc 'Đổi cột Gender dòng 2 thành Male'..."
+              class="flex-1 px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="ai-chat-send-btn"
+              type="button"
+              class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+            >
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Gửi</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -442,34 +557,92 @@
     </section>
   </main>
 
-  <!-- Footer: Cấu hình Gemini API Key -->
+  <!-- Footer: Cấu hình 3 Gemini API Key (Tự động chuyển khi hết hạn mức) -->
   <footer class="bg-white dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 mt-auto transition-colors duration-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-        <span>Cấu hình <strong class="text-slate-700 dark:text-slate-200">Gemini API Key</strong> (chỉ lưu cục bộ trên trình duyệt của bạn)</span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+          <span>Cấu hình <strong class="text-slate-700 dark:text-slate-200">3 Gemini API Key</strong> — tự động chuyển sang Key tiếp theo khi hết hạn mức (chỉ lưu cục bộ trên trình duyệt)</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="api-key-active-hint" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chưa nhập API Key</span>
+          <button
+            id="reset-key-status-btn"
+            type="button"
+            title="Đặt lại trạng thái hạn mức để ưu tiên dùng lại từ Key 1"
+            class="hidden px-2.5 py-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/60 rounded-lg transition"
+          >
+            Ưu tiên lại Key 1
+          </button>
+          <button
+            id="save-key-btn"
+            type="button"
+            class="px-3.5 py-1.5 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-xl transition shrink-0 shadow-sm"
+          >
+            Lưu 3 Key
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <div class="relative flex-1 sm:w-72 md:w-80">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <i data-lucide="key-round" class="w-4 h-4"></i>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-1 text-[11px]">
+            <label for="api-key-input-1" class="font-semibold text-slate-600 dark:text-slate-300">API Key 1 (Chính)</label>
+            <span id="api-key-status-1" class="font-medium text-slate-400">Chưa nhập</span>
           </div>
-          <input
-            id="api-key-input"
-            type="password"
-            autocomplete="off"
-            placeholder="Gemini API Key (tự lưu trên máy)..."
-            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition"
-          />
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+            </div>
+            <input
+              id="api-key-input-1"
+              type="password"
+              autocomplete="off"
+              placeholder="Gemini API Key #1..."
+              class="api-key-input w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition"
+            />
+          </div>
         </div>
-        <button
-          id="save-key-btn"
-          type="button"
-          class="px-3.5 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-900 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-xl transition shrink-0 shadow-sm"
-        >
-          Lưu Key
-        </button>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-1 text-[11px]">
+            <label for="api-key-input-2" class="font-semibold text-slate-600 dark:text-slate-300">API Key 2 (Dự phòng 1)</label>
+            <span id="api-key-status-2" class="font-medium text-slate-400">Chưa nhập</span>
+          </div>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+            </div>
+            <input
+              id="api-key-input-2"
+              type="password"
+              autocomplete="off"
+              placeholder="Gemini API Key #2..."
+              class="api-key-input w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-1 text-[11px]">
+            <label for="api-key-input-3" class="font-semibold text-slate-600 dark:text-slate-300">API Key 3 (Dự phòng 2)</label>
+            <span id="api-key-status-3" class="font-medium text-slate-400">Chưa nhập</span>
+          </div>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+            </div>
+            <input
+              id="api-key-input-3"
+              type="password"
+              autocomplete="off"
+              placeholder="Gemini API Key #3..."
+              class="api-key-input w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition"
+            />
+          </div>
+        </div>
       </div>
     </div>
   </footer>
@@ -551,11 +724,32 @@
       ['EG', 'EGY', 'EGYPT', 'EGYPTIAN'],
     ];
 
+    const API_KEYS_STORAGE_KEY = 'gemini_guest_extractor_keys_v1';
+    const LEGACY_API_KEY_STORAGE_KEY = 'gemini_guest_extractor_key';
+
+    function loadSavedApiKeys() {
+      try {
+        const raw = localStorage.getItem(API_KEYS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return [0, 1, 2].map(i => String(parsed[i] || '').trim());
+          }
+        }
+      } catch (_) {}
+      const legacy = String(localStorage.getItem(LEGACY_API_KEY_STORAGE_KEY) || '').trim();
+      return [legacy, '', ''];
+    }
+
     // Trạng thái ứng dụng tập trung
     const state = {
-      apiKey: localStorage.getItem('gemini_guest_extractor_key') || '',
+      apiKeys: loadSavedApiKeys(),
+      activeKeyIndex: 0,
+      keyStatuses: ['idle', 'idle', 'idle'], // 'idle' | 'active' | 'quota' | 'invalid'
+      aiMode: localStorage.getItem('gemini_guest_extractor_mode') || 'fast',
       // Country Database (posdb_country.xlsx)
       countryDb: [],       // [{ code, national }]
+      countryDbIndex: null,
       countryDbName: '',
       // Excel template state
       templateFile: null,
@@ -571,12 +765,32 @@
       sourceItems: [],     // [{ id, type, name, mimeType, base64?, text?, previewUrl? }]
       // Extracted guest records
       guests: [],          // [{ fullName, gender, dob, passport, dateIssue, visaValid, national, source }]
+      historyStack: [],    // Undo snapshots
+      tableSearchQuery: '',
+      highlightedRows: new Set(),
       isExtracting: false,
+      extractionAbortController: null,
+      // AI Audit & Stateful Multi-turn Assistant (Interactions API)
+      isAssistantBusy: false,
+      assistantInteractionId: null,
+      assistantHistory: [], // [{ role: 'user' | 'assistant', text, patches?, highlightRows? }]
+      auditIssues: [],      // [{ rowIndex, field, currentValue, suggestedValue, reason, severity }]
     };
 
     // DOM Elements
     const el = {
-      apiKeyInput: document.getElementById('api-key-input'),
+      apiKeyInputs: [
+        document.getElementById('api-key-input-1'),
+        document.getElementById('api-key-input-2'),
+        document.getElementById('api-key-input-3'),
+      ],
+      apiKeyStatusEls: [
+        document.getElementById('api-key-status-1'),
+        document.getElementById('api-key-status-2'),
+        document.getElementById('api-key-status-3'),
+      ],
+      apiKeyActiveHint: document.getElementById('api-key-active-hint'),
+      resetKeyStatusBtn: document.getElementById('reset-key-status-btn'),
       saveKeyBtn: document.getElementById('save-key-btn'),
       themeToggleBtn: document.getElementById('theme-toggle-btn'),
       excelDropzone: document.getElementById('excel-dropzone'),
@@ -601,13 +815,28 @@
       clearSourcesBtn: document.getElementById('clear-sources-btn'),
       pasteTextInput: document.getElementById('paste-text-input'),
       clearTextBtn: document.getElementById('clear-text-btn'),
+      aiModeSelect: document.getElementById('ai-mode-select'),
       extractBtn: document.getElementById('extract-btn'),
       extractBtnText: document.getElementById('extract-btn-text'),
       progressBox: document.getElementById('progress-box'),
       progressStatus: document.getElementById('progress-status'),
+      cancelExtractBtn: document.getElementById('cancel-extract-btn'),
       guestCountBadge: document.getElementById('guest-count-badge'),
       duplicateCountBadge: document.getElementById('duplicate-count-badge'),
+      tableSearchInput: document.getElementById('table-search-input'),
+      aiAuditBtn: document.getElementById('ai-audit-btn'),
+      aiAssistantToggleBtn: document.getElementById('ai-assistant-toggle-btn'),
+      aiPanel: document.getElementById('ai-panel'),
+      aiPanelCloseBtn: document.getElementById('ai-panel-close-btn'),
+      aiSessionBadge: document.getElementById('ai-session-badge'),
+      aiClearHighlightBtn: document.getElementById('ai-clear-highlight-btn'),
+      aiResetChatBtn: document.getElementById('ai-reset-chat-btn'),
+      aiAuditResults: document.getElementById('ai-audit-results'),
+      aiChatHistory: document.getElementById('ai-chat-history'),
+      aiChatInput: document.getElementById('ai-chat-input'),
+      aiChatSendBtn: document.getElementById('ai-chat-send-btn'),
       dedupeBtn: document.getElementById('dedupe-btn'),
+      undoTableBtn: document.getElementById('undo-table-btn'),
       guestsTableBody: document.getElementById('guests-table-body'),
       addRowBtn: document.getElementById('add-row-btn'),
       clearTableBtn: document.getElementById('clear-table-btn'),
@@ -624,23 +853,146 @@
     // =========================================================================
     // INITIALIZATION & EVENT BINDINGS
     // =========================================================================
-    function init() {
-      // Khôi phục API Key đã lưu trên trình duyệt
-      if (state.apiKey) {
-        el.apiKeyInput.value = state.apiKey;
+    function getConfiguredApiKeys() {
+      const seen = new Set();
+      const entries = [];
+      for (let i = 0; i < 3; i++) {
+        const inputEl = el.apiKeyInputs[i];
+        const raw = (inputEl && inputEl.value !== undefined ? inputEl.value : state.apiKeys[i]) || '';
+        const key = String(raw).trim();
+        state.apiKeys[i] = key;
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          entries.push({ slotIndex: i, label: `Key #${i + 1}`, key });
+        }
+      }
+      return entries;
+    }
+
+    function saveApiKeysToStorage(silent = false) {
+      const keys = [0, 1, 2].map(i => String((el.apiKeyInputs[i]?.value ?? state.apiKeys[i]) || '').trim());
+      state.apiKeys = keys;
+      const count = keys.filter(Boolean).length;
+      if (count > 0) {
+        localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(keys));
+        localStorage.setItem(LEGACY_API_KEY_STORAGE_KEY, keys.find(Boolean) || '');
+      } else {
+        localStorage.removeItem(API_KEYS_STORAGE_KEY);
+        localStorage.removeItem(LEGACY_API_KEY_STORAGE_KEY);
       }
 
-      // Lưu API Key
-      el.saveKeyBtn.addEventListener('click', () => {
-        const key = el.apiKeyInput.value.trim();
-        state.apiKey = key;
-        if (key) {
-          localStorage.setItem('gemini_guest_extractor_key', key);
-          showToast('Đã lưu Gemini API Key an toàn trên trình duyệt của bạn.', 'success');
+      // Đặt lại trạng thái cho các ô vừa thay đổi và chọn Key khả dụng đầu tiên nếu activeKeyIndex đang trống
+      keys.forEach((k, i) => {
+        if (!k) state.keyStatuses[i] = 'idle';
+        else if (state.keyStatuses[i] === 'invalid' || state.keyStatuses[i] === 'quota') state.keyStatuses[i] = 'idle';
+      });
+      if (!keys[state.activeKeyIndex]) {
+        const firstIdx = keys.findIndex(Boolean);
+        state.activeKeyIndex = firstIdx >= 0 ? firstIdx : 0;
+      }
+      updateApiKeyStatusUI();
+
+      if (!silent) {
+        showToast(
+          count > 0
+            ? `Đã lưu ${count}/3 Gemini API Key an toàn trên trình duyệt của bạn.`
+            : 'Đã xóa toàn bộ Gemini API Key khỏi trình duyệt.',
+          count > 0 ? 'success' : 'info'
+        );
+      }
+    }
+
+    function updateApiKeyStatusUI() {
+      const keys = [0, 1, 2].map(i => String((el.apiKeyInputs[i]?.value ?? state.apiKeys[i]) || '').trim());
+      const hasAnyKey = keys.some(Boolean);
+      let hasIssueStatus = false;
+
+      for (let i = 0; i < 3; i++) {
+        const badge = el.apiKeyStatusEls[i];
+        if (!badge) continue;
+        const hasVal = Boolean(keys[i]);
+        const st = state.keyStatuses[i];
+
+        if (!hasVal) {
+          badge.textContent = 'Chưa nhập';
+          badge.className = 'font-medium text-slate-400';
+        } else if (st === 'quota') {
+          badge.textContent = 'Hết hạn mức';
+          badge.className = 'font-semibold text-amber-600 dark:text-amber-400';
+          hasIssueStatus = true;
+        } else if (st === 'invalid') {
+          badge.textContent = 'Key lỗi';
+          badge.className = 'font-semibold text-rose-600 dark:text-rose-400';
+          hasIssueStatus = true;
+        } else if (i === state.activeKeyIndex || st === 'active') {
+          badge.textContent = 'Đang ưu tiên';
+          badge.className = 'font-semibold text-emerald-600 dark:text-emerald-400';
         } else {
-          localStorage.removeItem('gemini_guest_extractor_key');
-          showToast('Đã xóa Gemini API Key khỏi trình duyệt.', 'info');
+          badge.textContent = 'Dự phòng sẵn sàng';
+          badge.className = 'font-medium text-indigo-600 dark:text-indigo-400';
         }
+      }
+
+      if (el.apiKeyActiveHint) {
+        if (!hasAnyKey) {
+          el.apiKeyActiveHint.textContent = 'Chưa nhập API Key';
+          el.apiKeyActiveHint.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        } else {
+          const activeSlot = keys[state.activeKeyIndex] ? state.activeKeyIndex : keys.findIndex(Boolean);
+          const readyCount = keys.filter((k, idx) => k && state.keyStatuses[idx] !== 'quota' && state.keyStatuses[idx] !== 'invalid').length;
+          el.apiKeyActiveHint.textContent = `Đang dùng: Key ${activeSlot + 1} (${readyCount}/${keys.filter(Boolean).length} sẵn sàng)`;
+          el.apiKeyActiveHint.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300';
+        }
+      }
+
+      if (el.resetKeyStatusBtn) {
+        el.resetKeyStatusBtn.classList.toggle('hidden', !hasIssueStatus && state.activeKeyIndex === 0);
+      }
+    }
+
+    function focusMissingApiKeyPrompt(message = 'Vui lòng nhập ít nhất 1 Gemini API Key ở cuối trang trước.') {
+      showToast(message, 'warning');
+      const firstInput = el.apiKeyInputs[0];
+      if (firstInput) {
+        firstInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => firstInput.focus(), 350);
+      }
+    }
+
+    function init() {
+      // Khôi phục 3 API Key & Chế độ AI đã lưu trên trình duyệt
+      for (let i = 0; i < 3; i++) {
+        if (el.apiKeyInputs[i]) {
+          el.apiKeyInputs[i].value = state.apiKeys[i] || '';
+          el.apiKeyInputs[i].addEventListener('input', () => {
+            state.apiKeys[i] = el.apiKeyInputs[i].value.trim();
+            if (state.keyStatuses[i] === 'quota' || state.keyStatuses[i] === 'invalid') {
+              state.keyStatuses[i] = 'idle';
+            }
+            updateApiKeyStatusUI();
+          });
+        }
+      }
+      const firstConfigured = state.apiKeys.findIndex(Boolean);
+      state.activeKeyIndex = firstConfigured >= 0 ? firstConfigured : 0;
+      updateApiKeyStatusUI();
+
+      if (el.aiModeSelect && ['fast', 'balanced', 'deep'].includes(state.aiMode)) {
+        el.aiModeSelect.value = state.aiMode;
+      }
+      el.aiModeSelect.addEventListener('change', () => {
+        state.aiMode = el.aiModeSelect.value;
+        localStorage.setItem('gemini_guest_extractor_mode', state.aiMode);
+      });
+
+      // Lưu 3 API Key & đặt lại trạng thái ưu tiên Key 1
+      el.saveKeyBtn.addEventListener('click', () => saveApiKeysToStorage(false));
+      el.resetKeyStatusBtn.addEventListener('click', () => {
+        state.keyStatuses = ['idle', 'idle', 'idle'];
+        const firstIdx = getConfiguredApiKeys()[0]?.slotIndex ?? 0;
+        state.activeKeyIndex = firstIdx;
+        updateApiKeyStatusUI();
+        showToast(`Đã đặt lại trạng thái hạn mức, ưu tiên dùng lại từ Key #${firstIdx + 1}.`, 'info');
       });
 
       // Chuyển đổi giao diện Sáng / Tối (Dark Mode)
@@ -678,6 +1030,7 @@
       });
       el.clearCountryDbBtn.addEventListener('click', () => {
         state.countryDb = [];
+        state.countryDbIndex = null;
         state.countryDbName = '';
         localStorage.removeItem(COUNTRY_DB_STORAGE_KEY);
         updateCountryDbUI();
@@ -688,6 +1041,7 @@
           showToast('Bảng hiện chưa có dữ liệu khách để chuẩn hóa.', 'info');
           return;
         }
+        pushTableHistory();
         let changed = 0;
         state.guests.forEach(g => {
           const updated = normalizeNational(g.national);
@@ -726,38 +1080,66 @@
       });
       document.addEventListener('paste', handleGlobalPaste);
 
-      // Nút chạy AI trích xuất
+      // Nút chạy & dừng AI trích xuất
       el.extractBtn.addEventListener('click', runAIExtraction);
-
-      // Bước 3: Bảng kiểm tra & Xuất Excel
-      el.dedupeBtn.addEventListener('click', () => {
-        const seenPassports = new Set();
-        const seenNameDob = new Set();
-        const before = state.guests.length;
-
-        state.guests = state.guests.filter(g => {
-          const pp = String(g.passport || '').trim().toUpperCase();
-          const fn = String(g.fullName || '').trim().toUpperCase();
-          const dob = String(g.dob || '').trim();
-
-          if (pp && seenPassports.has(pp)) return false;
-          if (fn && dob && seenNameDob.has(`${fn}|${dob}`)) return false;
-
-          if (pp) seenPassports.add(pp);
-          if (fn && dob) seenNameDob.add(`${fn}|${dob}`);
-          return true;
-        });
-
-        const removed = before - state.guests.length;
-        renderGuestsTable();
-        if (removed > 0) {
-          showToast(`Đã gộp và xóa ${removed} dòng khách trùng lặp.`, 'success');
-        } else {
-          showToast('Không còn dòng khách trùng lặp nào.', 'info');
+      el.cancelExtractBtn.addEventListener('click', () => {
+        if (state.extractionAbortController) {
+          state.extractionAbortController.abort();
+          showToast('Đang dừng quá trình trích xuất AI...', 'info');
         }
       });
 
+      // Bước 3: Tìm kiếm, Hoàn tác, Rà soát AI, Trợ lý AI Đa lượt & Xuất Excel
+      el.tableSearchInput.addEventListener('input', () => {
+        state.tableSearchQuery = el.tableSearchInput.value.trim().toLowerCase();
+        renderGuestsTable();
+      });
+
+      el.undoTableBtn.addEventListener('click', undoTableChange);
+      el.aiAuditBtn.addEventListener('click', runAIAudit);
+      el.aiAssistantToggleBtn.addEventListener('click', () => {
+        const isHidden = el.aiPanel.classList.contains('hidden');
+        el.aiPanel.classList.toggle('hidden', !isHidden);
+        if (isHidden) {
+          el.aiChatInput.focus();
+        }
+      });
+      el.aiPanelCloseBtn.addEventListener('click', () => {
+        el.aiPanel.classList.add('hidden');
+      });
+      el.aiClearHighlightBtn.addEventListener('click', () => {
+        state.highlightedRows.clear();
+        el.aiClearHighlightBtn.classList.add('hidden');
+        renderGuestsTable();
+      });
+      el.aiResetChatBtn.addEventListener('click', () => {
+        state.assistantInteractionId = null;
+        state.assistantHistory = [];
+        renderAssistantHistory();
+        updateAssistantSessionUI();
+        showToast('Đã bắt đầu phiên Trợ lý AI mới.', 'info');
+      });
+      el.aiChatSendBtn.addEventListener('click', () => sendAIAssistantMessage());
+      el.aiChatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendAIAssistantMessage();
+        }
+      });
+      document.querySelectorAll('.ai-quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prompt = btn.getAttribute('data-ai-prompt') || '';
+          if (prompt) {
+            el.aiChatInput.value = prompt;
+            sendAIAssistantMessage();
+          }
+        });
+      });
+
+      el.dedupeBtn.addEventListener('click', smartDeduplicateGuests);
+
       el.addRowBtn.addEventListener('click', () => {
+        pushTableHistory();
         state.guests.push({
           fullName: '',
           gender: '',
@@ -777,9 +1159,13 @@
           'Xóa toàn bộ bảng dữ liệu?',
           `Bạn có chắc chắn muốn xóa toàn bộ ${state.guests.length} khách hàng đang có trên bảng không?`,
           () => {
+            pushTableHistory();
             state.guests = [];
+            state.highlightedRows.clear();
+            state.auditIssues = [];
+            renderAuditResults();
             renderGuestsTable();
-            showToast('Đã làm trống bảng dữ liệu.', 'info');
+            showToast('Đã làm trống bảng dữ liệu (có thể bấm Hoàn tác để khôi phục).', 'info');
           }
         );
       });
@@ -805,6 +1191,7 @@
           if (parsed && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
             state.countryDb = parsed.entries;
             state.countryDbName = parsed.name || 'posdb_country.xlsx';
+            buildCountryDbIndex();
           }
         }
       } catch (err) {
@@ -878,6 +1265,7 @@
 
         state.countryDb = entries;
         state.countryDbName = file.name;
+        buildCountryDbIndex();
         localStorage.setItem(COUNTRY_DB_STORAGE_KEY, JSON.stringify({ name: file.name, entries }));
         updateCountryDbUI();
 
@@ -930,64 +1318,76 @@
         .join(' ');
     }
 
+    // Pre-index các nhóm đồng nghĩa 1 lần duy nhất
+    const ALIAS_TOKEN_TO_GROUP_IDX = new Map();
+    COUNTRY_ALIAS_GROUPS.forEach((group, gIdx) => {
+      group.forEach(alias => {
+        const clean = cleanCountryToken(alias);
+        if (clean) ALIAS_TOKEN_TO_GROUP_IDX.set(clean, gIdx);
+        const stem = stripLeadingTheAndPlural(clean);
+        if (stem) ALIAS_TOKEN_TO_GROUP_IDX.set(stem, gIdx);
+      });
+    });
+
+    function buildCountryDbIndex() {
+      if (!state.countryDb || state.countryDb.length === 0) {
+        state.countryDbIndex = null;
+        return;
+      }
+      const byExact = new Map();
+      const byStem = new Map();
+      const byNoSpace = new Map();
+      const byGroupIdx = new Map();
+      const byCanonical = new Map();
+      const validNationalSet = new Set();
+
+      state.countryDb.forEach(entry => {
+        if (entry.national) validNationalSet.add(entry.national);
+        const eCode = cleanCountryToken(entry.code);
+        const eNat = cleanCountryToken(entry.national);
+        const eNatStem = stripLeadingTheAndPlural(eNat);
+        const eNatNoSpace = eNat.replace(/^THE\s+/, '').replace(/\s+/g, '');
+        const eNatCanonical = expandCanonicalTokens(eNat);
+
+        if (eCode && !byExact.has(eCode)) byExact.set(eCode, entry.national);
+        if (eNat && !byExact.has(eNat)) byExact.set(eNat, entry.national);
+        if (eNatStem && !byStem.has(eNatStem)) byStem.set(eNatStem, entry.national);
+        if (eNatNoSpace && !byNoSpace.has(eNatNoSpace)) byNoSpace.set(eNatNoSpace, entry.national);
+        if (eNatCanonical && !byCanonical.has(eNatCanonical)) byCanonical.set(eNatCanonical, entry.national);
+
+        const gIdx = ALIAS_TOKEN_TO_GROUP_IDX.get(eCode) ?? ALIAS_TOKEN_TO_GROUP_IDX.get(eNat) ?? ALIAS_TOKEN_TO_GROUP_IDX.get(eNatStem);
+        if (gIdx !== undefined && !byGroupIdx.has(gIdx)) {
+          byGroupIdx.set(gIdx, entry.national);
+        }
+      });
+
+      state.countryDbIndex = { byExact, byStem, byNoSpace, byGroupIdx, byCanonical, validNationalSet };
+    }
+
     function normalizeNational(rawVal) {
       const cleaned = cleanCountryToken(rawVal);
       if (!cleaned) return '';
 
-      if (state.countryDb.length > 0) {
+      if (state.countryDbIndex) {
+        const idx = state.countryDbIndex;
         const cleanedNoThe = cleaned.replace(/^THE\s+/, '');
         const cleanedStem = stripLeadingTheAndPlural(cleaned);
         const cleanedNoSpace = cleanedNoThe.replace(/\s+/g, '');
+
+        const exactHit = idx.byExact.get(cleaned) || idx.byExact.get(cleanedNoThe);
+        if (exactHit) return exactHit;
+
+        const stemHit = (cleanedStem && idx.byStem.get(cleanedStem)) || (cleanedNoSpace && idx.byNoSpace.get(cleanedNoSpace));
+        if (stemHit) return stemHit;
+
+        const gIdx = ALIAS_TOKEN_TO_GROUP_IDX.get(cleaned) ?? ALIAS_TOKEN_TO_GROUP_IDX.get(cleanedNoThe) ?? ALIAS_TOKEN_TO_GROUP_IDX.get(cleanedStem);
+        if (gIdx !== undefined && idx.byGroupIdx.has(gIdx)) {
+          return idx.byGroupIdx.get(gIdx);
+        }
+
         const cleanedCanonical = expandCanonicalTokens(cleaned);
-
-        // 1. Khớp trực tiếp theo cột code hoặc National
-        for (const entry of state.countryDb) {
-          const eCode = cleanCountryToken(entry.code);
-          const eNat = cleanCountryToken(entry.national);
-          if (cleaned === eCode || cleaned === eNat || cleanedNoThe === eNat) {
-            return entry.national;
-          }
-        }
-
-        // 2. Khớp theo dạng số ít / số nhiều hoặc bỏ khoảng trắng (VD: NETHERLANDS <-> NETHERLAND, HONG KONG <-> HONGKONG)
-        for (const entry of state.countryDb) {
-          const eNat = cleanCountryToken(entry.national);
-          const eNatStem = stripLeadingTheAndPlural(eNat);
-          const eNatNoSpace = eNat.replace(/^THE\s+/, '').replace(/\s+/g, '');
-          if ((cleanedStem && cleanedStem === eNatStem) || (cleanedNoSpace && cleanedNoSpace === eNatNoSpace)) {
-            return entry.national;
-          }
-        }
-
-        // 3. Khớp thông qua bảng nhóm đồng nghĩa (ISO-2, ISO-3, tên tiếng Anh, viết tắt như KOREA.S)
-        const matchedGroup = COUNTRY_ALIAS_GROUPS.find(group =>
-          group.some(alias => {
-            const aClean = cleanCountryToken(alias);
-            return aClean === cleaned || aClean === cleanedNoThe || stripLeadingTheAndPlural(aClean) === cleanedStem;
-          })
-        );
-
-        if (matchedGroup) {
-          const groupSet = new Set(matchedGroup.map(a => cleanCountryToken(a)));
-          const groupStemSet = new Set(matchedGroup.map(a => stripLeadingTheAndPlural(cleanCountryToken(a))));
-          for (const entry of state.countryDb) {
-            const eCode = cleanCountryToken(entry.code);
-            const eNat = cleanCountryToken(entry.national);
-            const eNatStem = stripLeadingTheAndPlural(eNat);
-            if (groupSet.has(eCode) || groupSet.has(eNat) || groupStemSet.has(eNatStem)) {
-              return entry.national;
-            }
-          }
-        }
-
-        // 4. Khớp thông minh theo từ khóa mở rộng & đảo thứ tự (VD: "SOUTH KOREA" <-> "KOREA.S", "CZECH REPUBLIC" <-> "CZECH REP")
-        if (cleanedCanonical) {
-          for (const entry of state.countryDb) {
-            const eNatCanonical = expandCanonicalTokens(cleanCountryToken(entry.national));
-            if (eNatCanonical && eNatCanonical === cleanedCanonical) {
-              return entry.national;
-            }
-          }
+        if (cleanedCanonical && idx.byCanonical.has(cleanedCanonical)) {
+          return idx.byCanonical.get(cleanedCanonical);
         }
       }
 
@@ -1190,8 +1590,9 @@
     // =========================================================================
     // STEP 2: MULTI-SOURCE DATA INPUT (PDF, IMAGE, WORD, EXCEL, PPTX, MSG, ARCHIVE, PASTE)
     // =========================================================================
-    const ARCHIVE_INNER_EXT_REGEX = /\.(pdf|jpg|jpeg|png|webp|docx|xlsx|xls|csv|pptx|msg|txt|zip|7z|rar|tar|gz|tgz|bz2|xz)$/i;
+    const ARCHIVE_INNER_EXT_REGEX = /\.(pdf|jpg|jpeg|png|webp|mp3|wav|m4a|ogg|webm|aac|flac|docx|xlsx|xls|csv|pptx|msg|txt|zip|7z|rar|tar|gz|tgz|bz2|xz)$/i;
     const HEAVY_ARCHIVE_EXT_REGEX = /\.(7z|rar|tar|gz|tgz|bz2|xz)$/i;
+    const AUDIO_EXT_REGEX = /\.(mp3|wav|m4a|ogg|webm|aac|flac)$/i;
     let cachedSevenZipFactory = null;
 
     function guessMimeType(filename) {
@@ -1200,6 +1601,13 @@
       if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
       if (lower.endsWith('.png')) return 'image/png';
       if (lower.endsWith('.webp')) return 'image/webp';
+      if (lower.endsWith('.mp3')) return 'audio/mpeg';
+      if (lower.endsWith('.wav')) return 'audio/wav';
+      if (lower.endsWith('.m4a')) return 'audio/mp4';
+      if (lower.endsWith('.ogg')) return 'audio/ogg';
+      if (lower.endsWith('.webm')) return 'audio/webm';
+      if (lower.endsWith('.aac')) return 'audio/aac';
+      if (lower.endsWith('.flac')) return 'audio/flac';
       if (lower.endsWith('.txt') || lower.endsWith('.csv')) return 'text/plain';
       return '';
     }
@@ -1267,6 +1675,16 @@
               mimeType: compressed.mimeType,
               base64: compressed.base64,
               previewUrl,
+            });
+            addedCount++;
+          } else if (AUDIO_EXT_REGEX.test(lower) || (file.type && file.type.startsWith('audio/'))) {
+            const base64 = await fileToBase64(file);
+            state.sourceItems.push({
+              id,
+              type: 'audio',
+              name: file.name,
+              mimeType: file.type || guessMimeType(file.name) || 'audio/mpeg',
+              base64,
             });
             addedCount++;
           } else if (lower.endsWith('.docx')) {
@@ -1825,6 +2243,7 @@
           const badge = document.createElement('span');
           const colors = {
             pdf: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
+            audio: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
             docx: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
             excel: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
             pptx: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
@@ -1859,8 +2278,51 @@
     }
 
     // =========================================================================
-    // GEMINI AI MULTI-SOURCE EXTRACTION (OPTIMIZED: FAST MODEL + PARALLEL BATCHES)
+    // GEMINI INTERACTIONS API CLIENT & MULTI-SOURCE EXTRACTION
     // =========================================================================
+    const MODEL_PROFILES = {
+      fast: [
+        { name: 'gemini-3.5-flash-lite', thinkingLevel: 'minimal' },
+        { name: 'gemini-4-hydrogen',     thinkingLevel: 'low' },
+        { name: 'gemini-4-argon',        thinkingLevel: 'low' },
+      ],
+      balanced: [
+        { name: 'gemini-4-hydrogen',     thinkingLevel: 'low' },
+        { name: 'gemini-3.5-flash-lite', thinkingLevel: 'low' },
+        { name: 'gemini-4-argon',        thinkingLevel: 'medium' },
+      ],
+      deep: [
+        { name: 'gemini-4-hydrogen',     thinkingLevel: 'high' },
+        { name: 'gemini-4-argon',        thinkingLevel: 'high' },
+      ],
+    };
+
+    function extractTextFromInteraction(interaction) {
+      if (!interaction) return '';
+      if (typeof interaction.output_text === 'string' && interaction.output_text) {
+        return interaction.output_text;
+      }
+      if (Array.isArray(interaction.steps)) {
+        const chunks = interaction.steps
+          .filter(s => s && s.type === 'model_output' && Array.isArray(s.content))
+          .flatMap(s => s.content)
+          .filter(c => c && c.type === 'text' && typeof c.text === 'string')
+          .map(c => c.text);
+        if (chunks.length > 0) return chunks.join('');
+      }
+      return interaction?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    function parseJsonSafe(rawText, fallbackMatchRegex = /[\[{][\s\S]*[\]}]/) {
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        const match = String(rawText || '').match(fallbackMatchRegex);
+        if (match) return JSON.parse(match[0]);
+        throw new Error('Không thể phân tích JSON từ phản hồi Gemini AI.');
+      }
+    }
+
     function buildDynamicExtractionConfig() {
       const activeFields = STANDARD_FIELDS.filter(f => f.enabled);
       const effectiveFields = activeFields.length > 0 ? activeFields : STANDARD_FIELDS;
@@ -1876,10 +2338,10 @@
       };
 
       const rules = effectiveFields.map(f => fieldRuleMap[f.key]).filter(Boolean);
-      rules.push('- source: Tên ngắn gọn của tệp/nguồn chứa thông tin khách đó (ví dụ: "PDF trang 1", "Ảnh hộ chiếu", "Email .msg").');
+      rules.push('- source: Tên ngắn gọn của tệp/nguồn chứa thông tin khách đó (ví dụ: "PDF trang 1", "Ảnh hộ chiếu", "Email .msg", "Ghi âm").');
 
       const systemInstruction = `Bạn là chuyên gia trích xuất dữ liệu hộ chiếu và danh sách khách hàng với độ chính xác tuyệt đối.
-Đọc TẤT CẢ các nguồn đầu vào được cung cấp và tổng hợp thành MỘT mảng JSON duy nhất chứa mọi khách hàng tìm được (không bỏ sót trang nào trong PDF nhiều trang hoặc dòng nào trong bảng/email).
+Đọc TẤT CẢ các nguồn đầu vào được cung cấp (tài liệu, ảnh, ghi âm, văn bản) và tổng hợp thành MỘT mảng JSON duy nhất chứa mọi khách hàng tìm được (không bỏ sót trang nào trong PDF nhiều trang hoặc dòng nào trong bảng/email).
 
 QUY TẮC CHUẨN HÓA BẮT BUỘC:
 ${rules.join('\n')}`;
@@ -1887,23 +2349,58 @@ ${rules.join('\n')}`;
       const properties = {};
       const required = [];
       effectiveFields.forEach(f => {
-        properties[f.key] = { type: 'STRING' };
+        properties[f.key] = { type: 'string' };
         required.push(f.key);
       });
-      properties.source = { type: 'STRING' };
+      properties.source = { type: 'string' };
       required.push('source');
 
       return {
         systemInstruction,
-        responseSchema: {
-          type: 'ARRAY',
-          items: {
-            type: 'OBJECT',
-            properties,
-            required,
+        responseFormat: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties,
+              required,
+            },
           },
         },
       };
+    }
+
+    function chunkLargeText(item, maxChars = 22000) {
+      const text = String(item.text || '');
+      if (text.length <= maxChars) return [item];
+
+      const lines = text.split(/\r?\n/);
+      // Nếu là dữ liệu bảng CSV (excel/txt), giữ lại dòng tiêu đề đầu tiên cho mỗi mảnh cắt
+      const headerLine = (item.type === 'excel' && lines.length > 1) ? lines[0] : '';
+      const chunks = [];
+      let current = [];
+      let currentLen = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (currentLen + line.length + 1 > maxChars && current.length > 0) {
+          chunks.push(current.join('\n'));
+          current = headerLine && i > 0 ? [headerLine] : [];
+          currentLen = current.reduce((s, l) => s + l.length + 1, 0);
+        }
+        current.push(line);
+        currentLen += line.length + 1;
+      }
+      if (current.length > 0) chunks.push(current.join('\n'));
+
+      return chunks.map((chunkText, idx) => ({
+        ...item,
+        id: `${item.id}_chunk_${idx}`,
+        name: `${item.name} (Phần ${idx + 1}/${chunks.length})`,
+        text: chunkText,
+      }));
     }
 
     function buildExtractionBatches(sourceItems, pastedText) {
@@ -1911,21 +2408,32 @@ ${rules.join('\n')}`;
       const smallItems = [];
 
       sourceItems.forEach(item => {
-        // PDF thường có nhiều trang -> tách thành lô riêng để xử lý song song nhanh nhất
-        if (item.type === 'pdf') {
+        if (item.type === 'pdf' || item.type === 'audio') {
+          // PDF nhiều trang & Audio tách riêng để xử lý song song tối ưu
           batches.push([item]);
+        } else if (item.text) {
+          const splitParts = chunkLargeText(item);
+          if (splitParts.length > 1) {
+            splitParts.forEach(p => batches.push([p]));
+          } else {
+            smallItems.push(splitParts[0]);
+          }
         } else {
           smallItems.push(item);
         }
       });
 
       if (pastedText) {
-        smallItems.push({
+        const pastedParts = chunkLargeText({
           id: 'pasted_text',
           type: 'txt',
           name: 'Văn bản dán nhanh',
           mimeType: 'text/plain',
           text: pastedText,
+        });
+        pastedParts.forEach(p => {
+          if (pastedParts.length > 1) batches.push([p]);
+          else smallItems.push(p);
         });
       }
 
@@ -1938,38 +2446,67 @@ ${rules.join('\n')}`;
       return batches;
     }
 
+    function buildInteractionInputFromBatch(batchItems) {
+      const input = [
+        { type: 'text', text: 'Trích xuất toàn bộ danh sách khách hàng từ các nguồn dữ liệu sau và trả về mảng JSON theo đúng schema.' }
+      ];
+
+      batchItems.forEach((item, idx) => {
+        if (item.base64) {
+          input.push({ type: 'text', text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---` });
+          const blockType = item.type === 'pdf' ? 'document' : (item.type === 'audio' ? 'audio' : 'image');
+          input.push({
+            type: blockType,
+            data: item.base64,
+            mime_type: item.mimeType,
+          });
+        } else if (item.text) {
+          input.push({
+            type: 'text',
+            text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---\n${item.text}`
+          });
+        }
+      });
+
+      return input;
+    }
+
     async function runAIExtraction() {
       if (state.isExtracting) return;
 
-      const apiKey = (el.apiKeyInput.value || state.apiKey || '').trim();
-      if (!apiKey) {
-        showToast('Vui lòng nhập Gemini API Key ở cuối trang trước khi phân tích.', 'warning');
-        el.apiKeyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => el.apiKeyInput.focus(), 350);
+      const keyPool = getConfiguredApiKeys();
+      if (keyPool.length === 0) {
+        focusMissingApiKeyPrompt('Vui lòng nhập ít nhất 1 Gemini API Key ở cuối trang trước khi phân tích.');
         return;
       }
 
       const pastedText = el.pasteTextInput.value.trim();
       if (state.sourceItems.length === 0 && !pastedText) {
-        showToast('Vui lòng tải lên ít nhất 1 file (PDF, Ảnh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) hoặc dán văn bản/ảnh chụp màn hình.', 'warning');
+        showToast('Vui lòng tải lên ít nhất 1 file (PDF, Ảnh, Âm thanh, Word, Excel, PowerPoint, Outlook .msg, File nén ZIP/7z/RAR) hoặc dán văn bản/ảnh chụp màn hình.', 'warning');
         return;
       }
 
       const batches = buildExtractionBatches(state.sourceItems, pastedText);
-      const { systemInstruction, responseSchema } = buildDynamicExtractionConfig();
+      const { systemInstruction, responseFormat } = buildDynamicExtractionConfig();
       const totalBatches = batches.length;
       const maxConcurrency = Math.min(3, totalBatches);
+      const modeKey = (el.aiModeSelect && el.aiModeSelect.value) || state.aiMode || 'fast';
+      const candidateModels = [...(MODEL_PROFILES[modeKey] || MODEL_PROFILES.fast)];
+
+      const abortController = new AbortController();
+      state.extractionAbortController = abortController;
 
       const startTime = performance.now();
       let completedBatches = 0;
       let totalExtracted = 0;
+      let pushedHistory = false;
       const batchErrors = [];
 
       const getElapsedSec = () => ((performance.now() - startTime) / 1000).toFixed(1);
       const updateProgressText = () => {
         const baseText = totalBatches > 1
           ? `Đang xử lý ${completedBatches}/${totalBatches} lô (${maxConcurrency} luồng) — tìm thấy ${totalExtracted} khách`
-          : 'Đang phân tích dữ liệu bằng Gemini AI';
+          : 'Đang phân tích dữ liệu bằng Gemini Interactions API';
         el.progressStatus.textContent = `${baseText} (${getElapsedSec()}s)...`;
       };
 
@@ -1981,60 +2518,32 @@ ${rules.join('\n')}`;
         let nextBatchIdx = 0;
 
         async function processBatch(batchItems, batchIndex) {
-          const parts = [
-            { text: 'Trích xuất toàn bộ danh sách khách hàng từ các nguồn dữ liệu sau và trả về mảng JSON theo đúng schema.' }
-          ];
-
-          batchItems.forEach((item, idx) => {
-            if (item.base64) {
-              parts.push({ text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---` });
-              parts.push({
-                inlineData: {
-                  mimeType: item.mimeType,
-                  data: item.base64,
-                }
-              });
-            } else if (item.text) {
-              parts.push({
-                text: `\n--- NGUỒN #${idx + 1}: ${item.name} ---\n${item.text}`
-              });
-            }
-          });
+          if (abortController.signal.aborted) return;
 
           const payload = {
-            systemInstruction: {
-              parts: [{ text: systemInstruction }]
-            },
-            contents: [
-              { role: 'user', parts }
-            ],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-              responseSchema,
-            }
+            input: buildInteractionInputFromBatch(batchItems),
+            system_instruction: systemInstruction,
+            response_format: responseFormat,
+            store: false, // Không lưu dữ liệu hộ chiếu/PII lên server
           };
 
-          const resultJson = await callGeminiWithRetry(apiKey, payload);
-          const textOut = resultJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const interaction = await callGeminiInteraction(keyPool, payload, {
+            models: candidateModels,
+            signal: abortController.signal,
+          });
+          const textOut = extractTextFromInteraction(interaction);
 
           if (!textOut) {
             throw new Error(`Lô #${batchIndex + 1} không trả về dữ liệu hợp lệ.`);
           }
 
-          let extracted = [];
-          try {
-            extracted = JSON.parse(textOut);
-          } catch (e) {
-            const match = textOut.match(/\[[\s\S]*\]/);
-            if (match) {
-              extracted = JSON.parse(match[0]);
-            } else {
-              throw new Error(`Lô #${batchIndex + 1}: Không thể phân tích JSON từ AI.`);
-            }
-          }
-
+          const extracted = parseJsonSafe(textOut, /\[[\s\S]*\]/);
           if (Array.isArray(extracted) && extracted.length > 0) {
+            if (!pushedHistory) {
+              pushTableHistory();
+              pushedHistory = true;
+            }
+
             const normalized = extracted.map(g => ({
               fullName:  String(g.fullName || '').trim().toUpperCase(),
               gender:    normalizeGender(g.gender),
@@ -2054,13 +2563,14 @@ ${rules.join('\n')}`;
         }
 
         async function worker() {
-          while (true) {
+          while (!abortController.signal.aborted) {
             const currentIdx = nextBatchIdx++;
             if (currentIdx >= totalBatches) break;
 
             try {
               await processBatch(batches[currentIdx], currentIdx);
             } catch (err) {
+              if (err.name === 'AbortError') break;
               console.error(`Lỗi lô #${currentIdx + 1}:`, err);
               batchErrors.push(err.message);
             } finally {
@@ -2074,7 +2584,9 @@ ${rules.join('\n')}`;
         await Promise.all(workers);
 
         const totalSec = getElapsedSec();
-        if (totalExtracted > 0 && batchErrors.length === 0) {
+        if (abortController.signal.aborted) {
+          showToast(`Đã dừng trích xuất sau ${totalSec}s (đã giữ ${totalExtracted} khách vừa nhận).`, 'info');
+        } else if (totalExtracted > 0 && batchErrors.length === 0) {
           showToast(`Trích xuất thành công ${totalExtracted} khách hàng trong ${totalSec}s! Vui lòng kiểm tra lại bảng trước khi xuất Excel.`, 'success');
         } else if (totalExtracted > 0 && batchErrors.length > 0) {
           showToast(`Đã trích xuất ${totalExtracted} khách (${totalSec}s), nhưng ${batchErrors.length}/${totalBatches} lô gặp lỗi: ${batchErrors[0]}`, 'warning');
@@ -2084,93 +2596,712 @@ ${rules.join('\n')}`;
           showToast(`Không tìm thấy thông tin khách hàng nào trong các nguồn đã chọn (${totalSec}s).`, 'warning');
         }
       } catch (err) {
-        console.error(err);
-        showToast('Lỗi khi gọi Gemini AI: ' + err.message, 'error');
+        if (err.name !== 'AbortError') {
+          console.error(err);
+          showToast('Lỗi khi gọi Gemini AI: ' + err.message, 'error');
+        }
       } finally {
         clearInterval(timerId);
+        state.extractionAbortController = null;
         setExtractingState(false);
       }
     }
 
+    function isQuotaOrRateLimitError(status, errMsg) {
+      if (status === 429) return true;
+      if (status === 403 || status === 400) {
+        return /quota|rate.?limit|resource.?exhausted|exceeded|billing|daily.*limit|requests per/i.test(errMsg);
+      }
+      return false;
+    }
+
+    function isInvalidApiKeyError(status, errMsg) {
+      if (status === 400 || status === 401 || status === 403) {
+        return /api.?key.*(not valid|invalid|expired|missing)|permission_denied|unauthenticated/i.test(errMsg);
+      }
+      return false;
+    }
+
+    function getOrderedKeyEntries(keyPoolInput) {
+      const pool = Array.isArray(keyPoolInput)
+        ? keyPoolInput
+        : (typeof keyPoolInput === 'string' && keyPoolInput.trim()
+          ? [{ slotIndex: 0, label: 'Key #1', key: keyPoolInput.trim() }]
+          : getConfiguredApiKeys());
+
+      if (pool.length <= 1) return pool;
+
+      // Ưu tiên bắt đầu từ activeKeyIndex hiện tại, xếp các key chưa bị đánh dấu invalid lên trước
+      const startPos = Math.max(0, pool.findIndex(k => k.slotIndex === state.activeKeyIndex));
+      const rotated = [...pool.slice(startPos), ...pool.slice(0, startPos)];
+      const usable = rotated.filter(k => state.keyStatuses[k.slotIndex] !== 'invalid' && state.keyStatuses[k.slotIndex] !== 'quota');
+      const quotaKeys = rotated.filter(k => state.keyStatuses[k.slotIndex] === 'quota');
+      return [...usable, ...quotaKeys];
+    }
+
     /**
-     * Gọi Gemini API với thứ tự model tối ưu tốc độ, thiết lập thinkingLevel thấp/tối thiểu,
-     * tự động thử lại (exponential backoff) & tự chuyển model dự phòng nếu cần
+     * Gọi Gemini Interactions API (v1beta/interactions, Api-Revision: 2026-05-20)
+     * - Tự động xoay vòng qua tối đa 3 API Key khi Key hiện tại hết hạn mức (429/Quota) hoặc không hợp lệ
+     * - Tự động retry (exponential backoff) khi toàn bộ Key đều gặp giới hạn tốc độ tạm thời hoặc 503
+     * - Tự động fallback model & thử bỏ header Api-Revision nếu trình duyệt/proxy chặn CORS preflight
      */
-    async function callGeminiWithRetry(apiKey, payload) {
-      const candidateModels = [
-        { name: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', dropTemperature: true },
-        { name: 'gemini-4-hydrogen',     thinkingLevel: 'LOW',     dropTemperature: false },
-        { name: 'gemini-3.8-flash',      thinkingLevel: 'LOW',     dropTemperature: false },
-      ];
+    async function callGeminiInteraction(apiKeyOrPool, basePayload, options = {}) {
+      const orderedKeys = getOrderedKeyEntries(apiKeyOrPool);
+      if (orderedKeys.length === 0) {
+        throw new Error('Chưa cấu hình Gemini API Key hợp lệ.');
+      }
+
+      const signal = options.signal;
       let lastError = null;
+      let includeRevisionHeader = true;
+      let apiVersion = 'v1beta';
 
-      for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
-        const model = candidateModels[mIdx];
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      // Cho phép tối đa 2 vòng qua pool (vòng 2 chỉ chạy nếu tất cả key đều tạm thời gặp 429 RPM)
+      const maxPoolRounds = orderedKeys.length > 1 ? 2 : 1;
 
-        const genConfig = {
-          ...payload.generationConfig,
-          thinkingConfig: { thinkingLevel: model.thinkingLevel },
-        };
-        if (model.dropTemperature) {
-          delete genConfig.temperature;
-        }
-        const modelPayload = {
-          ...payload,
-          generationConfig: genConfig,
-        };
-
-        let delay = 1000;
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(modelPayload),
+      for (let round = 0; round < maxPoolRounds; round++) {
+        if (round > 0) {
+          // Chờ ngắn trước khi thử lại toàn bộ pool
+          await new Promise((resolve, reject) => {
+            const t = setTimeout(resolve, 1500 * round);
+            if (signal) {
+              signal.addEventListener('abort', () => {
+                clearTimeout(t);
+                reject(new DOMException('Aborted', 'AbortError'));
+              }, { once: true });
+            }
           });
+        }
 
-          if (response.ok) {
-            return await response.json();
-          }
+        const keysForRound = round === 0
+          ? orderedKeys
+          : orderedKeys.filter(k => state.keyStatuses[k.slotIndex] !== 'invalid');
 
-          let errMsg = `HTTP ${response.status}`;
-          try {
-            const errBody = await response.json();
-            if (errBody?.error?.message) errMsg = errBody.error.message;
-          } catch (_) {}
+        for (let kIdx = 0; kIdx < keysForRound.length; kIdx++) {
+          const keyEntry = keysForRound[kIdx];
+          const candidateModels = [...(options.models || MODEL_PROFILES.balanced)];
+          let switchToNextKey = false;
 
-          lastError = new Error(errMsg);
+          for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+            if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+            const model = candidateModels[mIdx];
 
-          // Nếu bị giới hạn tốc độ hoặc quá tải tạm thời -> chờ theo cấp số nhân rồi thử lại
-          if (response.status === 429 || response.status === 503) {
-            await new Promise(r => setTimeout(r, delay));
-            delay *= 2;
-            continue;
-          }
+            const bodyPayload = {
+              ...basePayload,
+              model: model.name,
+            };
+            if (model.thinkingLevel) {
+              bodyPayload.generation_config = {
+                ...(basePayload.generation_config || {}),
+                thinking_level: model.thinkingLevel,
+              };
+            }
 
-          // Nếu model không khả dụng / deprecated -> thử model gợi ý trong thông báo lỗi hoặc model kế tiếp
-          if (response.status === 404 || /no longer available|not found|not supported/i.test(errMsg)) {
-            const suggested = errMsg.match(/models\/([a-zA-Z0-9._-]+)/g);
-            if (suggested) {
-              suggested.forEach(s => {
-                const name = s.replace('models/', '');
-                if (name !== model.name && !candidateModels.some(cm => cm.name === name)) {
-                  candidateModels.splice(mIdx + 1, 0, {
-                    name,
-                    thinkingLevel: 'LOW',
-                    dropTemperature: false,
+            let delay = 1000;
+            const maxAttempts = orderedKeys.length > 1 ? 2 : 4;
+
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+              const url = `https://generativelanguage.googleapis.com/${apiVersion}/interactions?key=${encodeURIComponent(keyEntry.key)}`;
+              const headers = { 'Content-Type': 'application/json' };
+              if (includeRevisionHeader) {
+                headers['Api-Revision'] = '2026-05-20';
+              }
+
+              let response;
+              try {
+                response = await fetch(url, {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify(bodyPayload),
+                  signal,
+                });
+              } catch (netErr) {
+                if (netErr.name === 'AbortError') throw netErr;
+                // Nếu proxy/CORS preflight chặn custom header Api-Revision -> thử lại không kèm header đó
+                if (includeRevisionHeader) {
+                  includeRevisionHeader = false;
+                  continue;
+                }
+                throw netErr;
+              }
+
+              if (response.ok) {
+                if (state.activeKeyIndex !== keyEntry.slotIndex || state.keyStatuses[keyEntry.slotIndex] !== 'active') {
+                  state.activeKeyIndex = keyEntry.slotIndex;
+                  state.keyStatuses[keyEntry.slotIndex] = 'active';
+                  updateApiKeyStatusUI();
+                }
+                return await response.json();
+              }
+
+              let errMsg = `HTTP ${response.status}`;
+              try {
+                const errBody = await response.json();
+                if (errBody?.error?.message) errMsg = errBody.error.message;
+              } catch (_) {}
+
+              lastError = new Error(errMsg);
+
+              // 1. Hết hạn mức / Quota / Rate limit -> đánh dấu & chuyển ngay sang Key tiếp theo nếu có
+              if (isQuotaOrRateLimitError(response.status, errMsg)) {
+                const nextEntry = keysForRound[kIdx + 1];
+                if (nextEntry) {
+                  const wasAlreadyQuota = state.keyStatuses[keyEntry.slotIndex] === 'quota';
+                  state.keyStatuses[keyEntry.slotIndex] = 'quota';
+                  state.activeKeyIndex = nextEntry.slotIndex;
+                  updateApiKeyStatusUI();
+                  if (!wasAlreadyQuota) {
+                    showToast(`API ${keyEntry.label} hết hạn mức — tự động chuyển sang ${nextEntry.label}.`, 'warning');
+                  }
+                  switchToNextKey = true;
+                  break;
+                }
+
+                // Không còn Key dự phòng chưa thử trong vòng này -> chờ backoff rồi thử lại
+                state.keyStatuses[keyEntry.slotIndex] = 'quota';
+                updateApiKeyStatusUI();
+                if (attempt + 1 < maxAttempts) {
+                  await new Promise((resolve, reject) => {
+                    const t = setTimeout(resolve, delay);
+                    if (signal) {
+                      signal.addEventListener('abort', () => {
+                        clearTimeout(t);
+                        reject(new DOMException('Aborted', 'AbortError'));
+                      }, { once: true });
+                    }
+                  });
+                  delay *= 2;
+                  continue;
+                }
+                switchToNextKey = true;
+                break;
+              }
+
+              // 2. Key không hợp lệ / bị khóa -> đánh dấu invalid & chuyển sang Key tiếp theo
+              if (isInvalidApiKeyError(response.status, errMsg)) {
+                const nextEntry = keysForRound[kIdx + 1];
+                const wasAlreadyInvalid = state.keyStatuses[keyEntry.slotIndex] === 'invalid';
+                state.keyStatuses[keyEntry.slotIndex] = 'invalid';
+                if (nextEntry) {
+                  state.activeKeyIndex = nextEntry.slotIndex;
+                  updateApiKeyStatusUI();
+                  if (!wasAlreadyInvalid) {
+                    showToast(`API ${keyEntry.label} không hợp lệ — tự động chuyển sang ${nextEntry.label}.`, 'warning');
+                  }
+                  switchToNextKey = true;
+                  break;
+                }
+                updateApiKeyStatusUI();
+                throw lastError;
+              }
+
+              // 3. Quá tải tạm thời 503 -> chờ backoff rồi thử lại hoặc đổi Key
+              if (response.status === 503) {
+                if (attempt + 1 < maxAttempts) {
+                  await new Promise((resolve, reject) => {
+                    const t = setTimeout(resolve, delay);
+                    if (signal) {
+                      signal.addEventListener('abort', () => {
+                        clearTimeout(t);
+                        reject(new DOMException('Aborted', 'AbortError'));
+                      }, { once: true });
+                    }
+                  });
+                  delay *= 2;
+                  continue;
+                }
+                if (keysForRound[kIdx + 1]) {
+                  switchToNextKey = true;
+                  break;
+                }
+              }
+
+              // 4. Endpoint yêu cầu chuyển version (v1 -> v1beta) -> đổi ngay trước khi fallback model
+              if (apiVersion === 'v1' && (/available in v1beta|change your version to v1beta/i.test(errMsg) || (response.status === 404 && /interactions/i.test(errMsg)))) {
+                apiVersion = 'v1beta';
+                continue;
+              }
+
+              // 5. Model không khả dụng -> thử model kế tiếp hoặc model gợi ý
+              if (response.status === 404 || /model.*not found|no longer available|not supported for/i.test(errMsg)) {
+                const suggested = errMsg.match(/models\/([a-zA-Z0-9._-]+)/g);
+                if (suggested) {
+                  suggested.forEach(s => {
+                    const name = s.replace('models/', '');
+                    if (name !== model.name && !candidateModels.some(cm => cm.name === name)) {
+                      candidateModels.splice(mIdx + 1, 0, { name, thinkingLevel: 'low' });
+                    }
                   });
                 }
-              });
-            }
-            break; // chuyển sang model tiếp theo
-          }
+                break;
+              }
 
-          // Các lỗi khác (ví dụ sai API key 400/403) -> dừng ngay
-          throw lastError;
+              throw lastError;
+            }
+
+            if (switchToNextKey) break;
+          }
         }
       }
 
-      throw lastError || new Error('Không thể kết nối tới Gemini API.');
+      throw lastError || new Error('Tất cả API Key đều hết hạn mức hoặc không thể kết nối tới Gemini Interactions API.');
+    }
+
+    // =========================================================================
+    // NEW GEMINI API FEATURE: AI SMART AUDIT & STATEFUL MULTI-TURN ASSISTANT
+    // =========================================================================
+    function getCompactGuestTablePayload() {
+      return state.guests.map((g, idx) => ({
+        rowIndex: idx,
+        fullName: g.fullName || '',
+        gender: g.gender || '',
+        dob: g.dob || '',
+        passport: g.passport || '',
+        dateIssue: g.dateIssue || '',
+        visaValid: g.visaValid || '',
+        national: g.national || '',
+      }));
+    }
+
+    async function runAIAudit() {
+      if (state.isAssistantBusy) return;
+      if (state.guests.length === 0) {
+        showToast('Bảng hiện chưa có dữ liệu khách để rà soát.', 'warning');
+        return;
+      }
+
+      const keyPool = getConfiguredApiKeys();
+      if (keyPool.length === 0) {
+        focusMissingApiKeyPrompt('Vui lòng nhập ít nhất 1 Gemini API Key ở cuối trang trước khi rà soát.');
+        return;
+      }
+
+      state.isAssistantBusy = true;
+      el.aiAuditBtn.disabled = true;
+      el.aiAuditBtn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Đang rà soát...';
+      if (window.lucide) lucide.createIcons({ nodes: [el.aiAuditBtn] });
+
+      el.aiPanel.classList.remove('hidden');
+      el.aiAuditResults.classList.remove('hidden');
+      el.aiAuditResults.innerHTML = '<div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800/60 text-xs text-violet-700 dark:text-violet-300">Gemini 3.5 Flash-Lite đang kiểm tra logic ngày sinh, hạn hộ chiếu, danh xưng MR/MS, lỗi chính tả và đối chiếu National theo Database...</div>';
+
+      const todayStr = new Date().toLocaleDateString('vi-VN');
+      const hasCountryDb = state.countryDb.length > 0 && state.countryDbIndex?.validNationalSet;
+      const validNationalSet = state.countryDbIndex?.validNationalSet || null;
+      const countryDbPromptSection = hasCountryDb
+        ? `\n\nDATABASE QUỐC TỊCH CHUẨN (${state.countryDb.length} mục, định dạng "MÃ:GIÁ_TRỊ_NATIONAL_CHUẨN"):\n${state.countryDb.map(e => (e.code ? `${e.code}:${e.national}` : e.national)).join(' | ')}`
+        : '';
+
+      const nationalRule = hasCountryDb
+        ? `- national: BẮT BUỘC đối chiếu từng dòng với DATABASE QUỐC TỊCH CHUẨN ở cuối prompt. Nếu giá trị hiện tại bị trống, sai chính tả, viết bằng tiếng Việt, là tính từ quốc tịch (FILIPINO, KOREAN, BRITISH...), viết tắt/mã ISO (PHL, KOR, VNM, USA...) hoặc khác chuẩn DB (VD: "SOUTH KOREA" khi DB quy định "KOREA.S", "PHILIPPINES" khi DB quy định "PHILIPPINE"), hãy báo lỗi ở field "national" và đặt suggestedValue là ĐÚNG NGUYÊN VĂN giá trị National chuẩn trong DB (giữ nguyên dấu chấm/khoảng trắng của DB nếu có).`
+        : `- national: Kiểm tra lỗi chính tả, chữ tiếng Việt (như HÀN QUỐC, VIỆT NAM) hoặc mã viết tắt chưa chuẩn (như PHL, KOR) và đề xuất tên quốc gia tiếng Anh IN HOA chuẩn.`;
+
+      const systemInstruction = `Bạn là chuyên gia kiểm toán dữ liệu hộ chiếu & danh sách khách hàng (hôm nay là ${todayStr}).
+Hãy kiểm tra bảng JSON sau và chỉ báo cáo các lỗi/bất thường THỰC SỰ rõ ràng, ví dụ:
+- fullName còn dính danh xưng thừa (MR, MRS, MS, MISS, DR, CHD, INF) hoặc ký tự rác.
+- gender không hợp lệ (khác Male/Female) hoặc mâu thuẫn rõ ràng với danh xưng trước đó.
+- dob không hợp lệ, lớn hơn ngày hiện tại, hoặc người lớn/trẻ em bất thường.
+- dateIssue sau ngày hiện tại, trước dob, hoặc visaValid trước dateIssue / đã hết hạn.
+- passport chứa khoảng trắng, ký tự lạ, hoặc nghi ngờ lỗi định dạng rõ ràng.
+${nationalRule}
+Chỉ đề xuất suggestedValue khi có giá trị sửa chắc chắn; nếu chỉ là cảnh báo cho người dùng kiểm tra lại, đặt suggestedValue bằng chuỗi rỗng "". Không bịa thêm dữ liệu.`;
+
+      const auditSchema = {
+        type: 'object',
+        properties: {
+          summary: { type: 'string' },
+          issues: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                rowIndex: { type: 'integer' },
+                field: { type: 'string', enum: ['fullName', 'gender', 'dob', 'passport', 'dateIssue', 'visaValid', 'national'] },
+                currentValue: { type: 'string' },
+                suggestedValue: { type: 'string' },
+                reason: { type: 'string' },
+                severity: { type: 'string', enum: ['error', 'warning', 'info'] },
+              },
+              required: ['rowIndex', 'field', 'currentValue', 'suggestedValue', 'reason', 'severity'],
+            },
+          },
+        },
+        required: ['summary', 'issues'],
+      };
+
+      try {
+        const interaction = await callGeminiInteraction(keyPool, {
+          input: [
+            { type: 'text', text: `Rà soát danh sách ${state.guests.length} khách sau:\n${JSON.stringify(getCompactGuestTablePayload())}${countryDbPromptSection}` }
+          ],
+          system_instruction: systemInstruction,
+          response_format: { type: 'text', mime_type: 'application/json', schema: auditSchema },
+          store: false,
+        }, {
+          models: [
+            { name: 'gemini-3.5-flash-lite', thinkingLevel: 'medium' },
+            { name: 'gemini-4-hydrogen',     thinkingLevel: 'medium' },
+          ],
+        });
+
+        const parsed = parseJsonSafe(extractTextFromInteraction(interaction), /\{[\s\S]*\}/);
+        const rawIssues = Array.isArray(parsed.issues) ? parsed.issues : [];
+        const issues = rawIssues
+          .filter(it => Number.isInteger(it.rowIndex) && it.rowIndex >= 0 && it.rowIndex < state.guests.length)
+          .map(it => {
+            if (it.field === 'national' && hasCountryDb && it.suggestedValue && !validNationalSet.has(it.suggestedValue)) {
+              const mapped = normalizeNational(it.suggestedValue);
+              return {
+                ...it,
+                suggestedValue: validNationalSet.has(mapped) ? mapped : it.suggestedValue,
+              };
+            }
+            return it;
+          });
+
+        // Kiểm tra bổ sung cục bộ 100% chính xác với Database Quốc tịch để không bỏ sót bất kỳ dòng lệch DB nào
+        if (hasCountryDb) {
+          const flaggedNationalRows = new Set(
+            issues.filter(it => it.field === 'national').map(it => it.rowIndex)
+          );
+          state.guests.forEach((guest, idx) => {
+            if (flaggedNationalRows.has(idx)) return;
+            const cur = String(guest.national || '');
+            if (!cur || !validNationalSet.has(cur)) {
+              const norm = normalizeNational(cur);
+              const suggested = (norm && validNationalSet.has(norm) && norm !== cur) ? norm : '';
+              issues.push({
+                rowIndex: idx,
+                field: 'national',
+                currentValue: cur,
+                suggestedValue: suggested,
+                reason: cur
+                  ? 'Giá trị National chưa khớp chính xác với Database Quốc tịch đã nạp.'
+                  : 'Thiếu thông tin National.',
+                severity: 'warning',
+              });
+            }
+          });
+          issues.sort((a, b) => a.rowIndex - b.rowIndex);
+        }
+
+        state.auditIssues = issues;
+
+        renderAuditResults(parsed.summary || '');
+        if (state.auditIssues.length > 0) {
+          showToast(`Phát hiện ${state.auditIssues.length} điểm cần lưu ý trên bảng.`, 'warning');
+        } else {
+          showToast('Tuyệt vời! Gemini AI không phát hiện lỗi logic nào trên bảng.', 'success');
+        }
+      } catch (err) {
+        console.error('Lỗi rà soát AI:', err);
+        el.aiAuditResults.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">Không thể rà soát: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        state.isAssistantBusy = false;
+        el.aiAuditBtn.disabled = false;
+        el.aiAuditBtn.innerHTML = '<i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Rà soát lỗi AI';
+        if (window.lucide) lucide.createIcons({ nodes: [el.aiAuditBtn] });
+      }
+    }
+
+    function renderAuditResults(summaryText = '') {
+      if (state.auditIssues.length === 0 && !summaryText) {
+        el.aiAuditResults.classList.add('hidden');
+        el.aiAuditResults.innerHTML = '';
+        return;
+      }
+
+      el.aiAuditResults.classList.remove('hidden');
+      const fixableCount = state.auditIssues.filter(i => i.suggestedValue && i.suggestedValue !== i.currentValue).length;
+
+      let html = `<div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800/60 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+            Kết quả rà soát AI: <span class="text-violet-600 dark:text-violet-400">${state.auditIssues.length} cảnh báo</span>
+            ${summaryText ? `<span class="font-normal text-slate-500 dark:text-slate-400 ml-1">— ${escapeHtml(summaryText)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${fixableCount > 0 ? `<button id="apply-all-audit-btn" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition">Áp dụng ${fixableCount} gợi ý sửa</button>` : ''}
+            <button id="dismiss-audit-btn" type="button" class="px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Ẩn</button>
+          </div>
+        </div>`;
+
+      if (state.auditIssues.length > 0) {
+        html += '<div class="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">';
+        state.auditIssues.forEach((issue, idx) => {
+          const sevBadge = issue.severity === 'error'
+            ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'
+            : (issue.severity === 'warning' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300');
+          const canApply = issue.suggestedValue && issue.suggestedValue !== issue.currentValue;
+          html += `
+            <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${sevBadge}">Dòng ${issue.rowIndex + 1} · ${escapeHtml(issue.field)}</span>
+                  <span class="text-slate-600 dark:text-slate-300">${escapeHtml(issue.reason)}</span>
+                </div>
+                ${canApply ? `<div class="text-[11px] text-slate-500 dark:text-slate-400">
+                  <span class="line-through text-rose-500">${escapeHtml(issue.currentValue || '(trống)')}</span>
+                  <span class="mx-1">→</span>
+                  <span class="font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(issue.suggestedValue)}</span>
+                </div>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${canApply ? `<button type="button" data-audit-apply="${idx}" class="px-2 py-1 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 rounded-lg border border-emerald-200 dark:border-emerald-800/60 transition">Áp dụng</button>` : ''}
+                <button type="button" data-audit-skip="${idx}" class="px-2 py-1 text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition">Bỏ qua</button>
+              </div>
+            </div>`;
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+      el.aiAuditResults.innerHTML = html;
+
+      document.getElementById('dismiss-audit-btn')?.addEventListener('click', () => {
+        state.auditIssues = [];
+        renderAuditResults();
+      });
+
+      document.getElementById('apply-all-audit-btn')?.addEventListener('click', () => {
+        const fixable = state.auditIssues.filter(i => i.suggestedValue && i.suggestedValue !== i.currentValue);
+        if (fixable.length === 0) return;
+        applyTablePatches(fixable.map(i => ({ rowIndex: i.rowIndex, field: i.field, newValue: i.suggestedValue })));
+        state.auditIssues = state.auditIssues.filter(i => !i.suggestedValue || i.suggestedValue === i.currentValue);
+        renderAuditResults();
+      });
+
+      el.aiAuditResults.querySelectorAll('[data-audit-apply]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-audit-apply'), 10);
+          const issue = state.auditIssues[i];
+          if (issue) {
+            applyTablePatches([{ rowIndex: issue.rowIndex, field: issue.field, newValue: issue.suggestedValue }]);
+            state.auditIssues.splice(i, 1);
+            renderAuditResults();
+          }
+        });
+      });
+
+      el.aiAuditResults.querySelectorAll('[data-audit-skip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.getAttribute('data-audit-skip'), 10);
+          state.auditIssues.splice(i, 1);
+          renderAuditResults();
+        });
+      });
+    }
+
+    function applyTablePatches(patches) {
+      if (!Array.isArray(patches) || patches.length === 0) return;
+      pushTableHistory();
+      let applied = 0;
+
+      patches.forEach(p => {
+        const row = state.guests[p.rowIndex];
+        if (!row || !(p.field in row)) return;
+        const rawNewVal = String(p.newValue ?? '');
+        let val = rawNewVal.trim();
+        if (p.field === 'fullName' || p.field === 'passport') val = val.toUpperCase();
+        else if (p.field === 'gender') val = normalizeGender(val);
+        else if (p.field === 'dob' || p.field === 'dateIssue' || p.field === 'visaValid') val = normalizeDate(val);
+        else if (p.field === 'national') {
+          const validSet = state.countryDbIndex?.validNationalSet;
+          val = (validSet && validSet.has(rawNewVal)) ? rawNewVal : normalizeNational(rawNewVal);
+        }
+
+        if (row[p.field] !== val) {
+          row[p.field] = val;
+          applied++;
+        }
+      });
+
+      renderGuestsTable();
+      showToast(
+        applied > 0 ? `Đã cập nhật ${applied} ô dữ liệu (bấm Hoàn tác nếu cần khôi phục).` : 'Dữ liệu các ô đã khớp sẵn.',
+        applied > 0 ? 'success' : 'info'
+      );
+    }
+
+    async function sendAIAssistantMessage() {
+      if (state.isAssistantBusy) return;
+      const prompt = el.aiChatInput.value.trim();
+      if (!prompt) return;
+
+      const keyPool = getConfiguredApiKeys();
+      if (keyPool.length === 0) {
+        focusMissingApiKeyPrompt('Vui lòng nhập ít nhất 1 Gemini API Key ở cuối trang trước.');
+        return;
+      }
+      if (state.guests.length === 0) {
+        showToast('Bảng hiện chưa có khách hàng nào để Trợ lý AI xử lý.', 'warning');
+        return;
+      }
+
+      el.aiChatInput.value = '';
+      state.isAssistantBusy = true;
+      el.aiChatSendBtn.disabled = true;
+
+      state.assistantHistory.push({ role: 'user', text: prompt });
+      renderAssistantHistory();
+
+      const todayStr = new Date().toLocaleDateString('vi-VN');
+      const systemInstruction = `Bạn là Trợ lý AI quản lý danh sách khách hàng (hôm nay là ${todayStr}).
+Trả lời bằng tiếng Việt ngắn gọn, rõ ràng theo đúng schema JSON:
+- reply: câu trả lời/thống kê/giải thích cho người dùng.
+- highlightRows: danh sách các rowIndex (0-based) cần đánh dấu nổi bật trên bảng nếu người dùng hỏi tìm/lọc khách (nếu không cần đánh dấu, trả về mảng rỗng []).
+- patches: danh sách các chỉnh sửa từng ô { rowIndex, field, newValue } nếu người dùng yêu cầu sửa/chuẩn hóa dữ liệu trên bảng (nếu chỉ hỏi đáp/thống kê, trả về mảng rỗng []).`;
+
+      const assistantSchema = {
+        type: 'object',
+        properties: {
+          reply: { type: 'string' },
+          highlightRows: { type: 'array', items: { type: 'integer' } },
+          patches: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                rowIndex: { type: 'integer' },
+                field: { type: 'string', enum: ['fullName', 'gender', 'dob', 'passport', 'dateIssue', 'visaValid', 'national'] },
+                newValue: { type: 'string' },
+              },
+              required: ['rowIndex', 'field', 'newValue'],
+            },
+          },
+        },
+        required: ['reply', 'highlightRows', 'patches'],
+      };
+
+      try {
+        // Kèm bảng hiện tại trong lượt đầu hoặc khi bảng có thể đã thay đổi; giữ previous_interaction_id cho ngữ cảnh đa lượt
+        const inputText = state.assistantInteractionId
+          ? `Yêu cầu tiếp theo: ${prompt}\n(Bảng hiện tại gồm ${state.guests.length} khách: ${JSON.stringify(getCompactGuestTablePayload())})`
+          : `Dữ liệu bảng khách hiện tại (${state.guests.length} dòng):\n${JSON.stringify(getCompactGuestTablePayload())}\n\nYêu cầu: ${prompt}`;
+
+        const payload = {
+          input: [{ type: 'text', text: inputText }],
+          system_instruction: systemInstruction,
+          response_format: { type: 'text', mime_type: 'application/json', schema: assistantSchema },
+          store: true, // Bật lưu trạng thái interaction cho chuỗi hội thoại multi-turn
+        };
+        if (state.assistantInteractionId) {
+          payload.previous_interaction_id = state.assistantInteractionId;
+        }
+
+        let interaction;
+        try {
+          interaction = await callGeminiInteraction(keyPool, payload, {
+            models: [
+              { name: 'gemini-3.5-flash-lite', thinkingLevel: 'low' },
+              { name: 'gemini-4-hydrogen',     thinkingLevel: 'low' },
+            ],
+          });
+        } catch (chatErr) {
+          // Nếu đổi sang API Key khác làm previous_interaction_id cũ không còn truy cập được -> gửi lại không kèm ID cũ
+          if (payload.previous_interaction_id && /not found|permission|403|404|interaction/i.test(chatErr.message || '')) {
+            delete payload.previous_interaction_id;
+            state.assistantInteractionId = null;
+            interaction = await callGeminiInteraction(keyPool, payload, {
+              models: [
+                { name: 'gemini-3.5-flash-lite', thinkingLevel: 'low' },
+                { name: 'gemini-4-hydrogen',     thinkingLevel: 'low' },
+              ],
+            });
+          } else {
+            throw chatErr;
+          }
+        }
+
+        if (interaction && interaction.id) {
+          state.assistantInteractionId = interaction.id;
+        }
+
+        const parsed = parseJsonSafe(extractTextFromInteraction(interaction), /\{[\s\S]*\}/);
+        const patches = Array.isArray(parsed.patches)
+          ? parsed.patches.filter(p => Number.isInteger(p.rowIndex) && p.rowIndex >= 0 && p.rowIndex < state.guests.length)
+          : [];
+        const highlights = Array.isArray(parsed.highlightRows)
+          ? parsed.highlightRows.filter(i => Number.isInteger(i) && i >= 0 && i < state.guests.length)
+          : [];
+
+        if (highlights.length > 0) {
+          state.highlightedRows = new Set(highlights);
+          el.aiClearHighlightBtn.classList.remove('hidden');
+          renderGuestsTable();
+        }
+
+        state.assistantHistory.push({
+          role: 'assistant',
+          text: parsed.reply || 'Đã xử lý xong.',
+          patches,
+          highlightRows: highlights,
+        });
+        renderAssistantHistory();
+        updateAssistantSessionUI();
+      } catch (err) {
+        console.error('Lỗi Trợ lý AI:', err);
+        state.assistantHistory.push({
+          role: 'assistant',
+          text: `Lỗi khi gọi Gemini Interactions API: ${err.message}`,
+        });
+        renderAssistantHistory();
+      } finally {
+        state.isAssistantBusy = false;
+        el.aiChatSendBtn.disabled = false;
+      }
+    }
+
+    function updateAssistantSessionUI() {
+      const hasSession = Boolean(state.assistantInteractionId);
+      el.aiSessionBadge.classList.toggle('hidden', !hasSession);
+      el.aiResetChatBtn.classList.toggle('hidden', !hasSession && state.assistantHistory.length === 0);
+    }
+
+    function renderAssistantHistory() {
+      if (state.assistantHistory.length === 0) {
+        el.aiChatHistory.classList.add('hidden');
+        el.aiChatHistory.innerHTML = '';
+        return;
+      }
+
+      el.aiChatHistory.classList.remove('hidden');
+      el.aiChatHistory.innerHTML = '';
+
+      state.assistantHistory.forEach((msg, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = msg.role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+        const bubble = document.createElement('div');
+        bubble.className = msg.role === 'user'
+          ? 'max-w-[85%] px-3 py-2 rounded-xl bg-indigo-600 text-white whitespace-pre-wrap'
+          : 'max-w-[92%] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 space-y-2 whitespace-pre-wrap';
+
+        const textNode = document.createElement('div');
+        textNode.textContent = msg.text;
+        bubble.appendChild(textNode);
+
+        if (msg.role === 'assistant' && msg.patches && msg.patches.length > 0) {
+          const actionRow = document.createElement('div');
+          actionRow.className = 'pt-1 flex items-center gap-2';
+          const applyBtn = document.createElement('button');
+          applyBtn.type = 'button';
+          applyBtn.className = 'px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition';
+          applyBtn.textContent = msg.applied ? `Đã áp dụng ${msg.patches.length} thay đổi` : `Áp dụng ${msg.patches.length} thay đổi vào bảng`;
+          applyBtn.disabled = Boolean(msg.applied);
+          applyBtn.addEventListener('click', () => {
+            applyTablePatches(msg.patches);
+            state.assistantHistory[idx].applied = true;
+            renderAssistantHistory();
+          });
+          actionRow.appendChild(applyBtn);
+          bubble.appendChild(actionRow);
+        }
+
+        wrapper.appendChild(bubble);
+        el.aiChatHistory.appendChild(wrapper);
+      });
+
+      el.aiChatHistory.scrollTop = el.aiChatHistory.scrollHeight;
     }
 
     function normalizeGender(val) {
@@ -2211,8 +3342,87 @@ ${rules.join('\n')}`;
     }
 
     // =========================================================================
-    // STEP 3: INTERACTIVE REVIEW TABLE
+    // STEP 3: INTERACTIVE REVIEW TABLE (OPTIMIZED: NO FOCUS LOSS, UNDO, SEARCH)
     // =========================================================================
+    function pushTableHistory() {
+      const snapshot = state.guests.map(g => ({ ...g }));
+      state.historyStack.push(snapshot);
+      if (state.historyStack.length > 15) state.historyStack.shift();
+      el.undoTableBtn.classList.toggle('hidden', state.historyStack.length === 0);
+    }
+
+    function undoTableChange() {
+      if (state.historyStack.length === 0) return;
+      state.guests = state.historyStack.pop();
+      el.undoTableBtn.classList.toggle('hidden', state.historyStack.length === 0);
+      renderGuestsTable();
+      showToast('Đã hoàn tác thao tác bảng trước đó.', 'info');
+    }
+
+    function smartDeduplicateGuests() {
+      if (state.guests.length === 0) return;
+      pushTableHistory();
+
+      const passportIdxMap = new Map();
+      const nameDobIdxMap = new Map();
+      const merged = [];
+      const mergeFields = ['fullName', 'gender', 'dob', 'passport', 'dateIssue', 'visaValid', 'national'];
+
+      function mergeInto(target, incoming) {
+        mergeFields.forEach(k => {
+          if (!String(target[k] || '').trim() && String(incoming[k] || '').trim()) {
+            target[k] = incoming[k];
+          }
+        });
+        if (incoming.source && !String(target.source || '').includes(incoming.source)) {
+          target.source = target.source ? `${target.source}, ${incoming.source}` : incoming.source;
+        }
+      }
+
+      state.guests.forEach(g => {
+        const pp = String(g.passport || '').trim().toUpperCase();
+        const fn = String(g.fullName || '').trim().toUpperCase();
+        const dob = String(g.dob || '').trim();
+        const ndKey = (fn && dob) ? `${fn}|${dob}` : '';
+
+        let existingIdx = pp && passportIdxMap.has(pp) ? passportIdxMap.get(pp) : undefined;
+        if (existingIdx === undefined && ndKey && nameDobIdxMap.has(ndKey)) {
+          existingIdx = nameDobIdxMap.get(ndKey);
+        }
+
+        if (existingIdx !== undefined) {
+          mergeInto(merged[existingIdx], g);
+          const kept = merged[existingIdx];
+          const kPp = String(kept.passport || '').trim().toUpperCase();
+          const kFn = String(kept.fullName || '').trim().toUpperCase();
+          const kDob = String(kept.dob || '').trim();
+          if (kPp && !passportIdxMap.has(kPp)) passportIdxMap.set(kPp, existingIdx);
+          if (kFn && kDob && !nameDobIdxMap.has(`${kFn}|${kDob}`)) nameDobIdxMap.set(`${kFn}|${kDob}`, existingIdx);
+        } else {
+          const newIdx = merged.length;
+          merged.push({ ...g });
+          if (pp) passportIdxMap.set(pp, newIdx);
+          if (ndKey) nameDobIdxMap.set(ndKey, newIdx);
+        }
+      });
+
+      const removed = state.guests.length - merged.length;
+      state.guests = merged;
+      state.highlightedRows.clear();
+      el.aiClearHighlightBtn.classList.add('hidden');
+      if (state.auditIssues.length > 0) {
+        state.auditIssues = [];
+        renderAuditResults();
+      }
+      renderGuestsTable();
+
+      if (removed > 0) {
+        showToast(`Đã gộp thông tin bổ sung và xóa ${removed} dòng trùng lặp.`, 'success');
+      } else {
+        showToast('Không còn dòng khách trùng lặp nào.', 'info');
+      }
+    }
+
     function findDuplicateIndices() {
       const passportMap = new Map();
       const nameDobMap = new Map();
@@ -2246,9 +3456,58 @@ ${rules.join('\n')}`;
       return dupSet;
     }
 
+    function getRowVisualClass(isDup, isHighlighted) {
+      if (isHighlighted) return 'bg-indigo-50/90 dark:bg-indigo-950/40 ring-1 ring-inset ring-indigo-300 dark:ring-indigo-700 transition';
+      if (isDup) return 'bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition';
+      return 'hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition';
+    }
+
+    function refreshDuplicateAndHighlightUI() {
+      const dupIndices = findDuplicateIndices();
+      if (dupIndices.size > 0) {
+        el.duplicateCountBadge.textContent = `${dupIndices.size} dòng trùng`;
+        el.duplicateCountBadge.classList.remove('hidden');
+        el.dedupeBtn.classList.remove('hidden');
+      } else {
+        el.duplicateCountBadge.classList.add('hidden');
+        el.dedupeBtn.classList.add('hidden');
+      }
+
+      // Cập nhật lớp CSS từng dòng tại chỗ để không làm mất focus ô đang nhập
+      el.guestsTableBody.querySelectorAll('tr[data-guest-idx]').forEach(tr => {
+        const idx = parseInt(tr.getAttribute('data-guest-idx'), 10);
+        const isDup = dupIndices.has(idx);
+        const isHighlighted = state.highlightedRows.has(idx);
+        tr.className = getRowVisualClass(isDup, isHighlighted);
+        const sttCell = tr.firstElementChild;
+        if (sttCell) {
+          sttCell.innerHTML = isDup
+            ? `<span>${idx + 1}</span><span class="block text-[10px] font-bold text-amber-600 dark:text-amber-400">Trùng</span>`
+            : (isHighlighted
+              ? `<span>${idx + 1}</span><span class="block text-[10px] font-bold text-indigo-600 dark:text-indigo-400">AI</span>`
+              : String(idx + 1));
+        }
+      });
+    }
+
     function renderGuestsTable() {
-      el.guestCountBadge.textContent = `${state.guests.length} khách`;
+      const query = state.tableSearchQuery;
+      const visibleEntries = [];
+      state.guests.forEach((guest, idx) => {
+        if (!query) {
+          visibleEntries.push({ guest, idx });
+        } else {
+          const hay = `${guest.fullName} ${guest.passport} ${guest.national} ${guest.dob} ${guest.source}`.toLowerCase();
+          if (hay.includes(query)) visibleEntries.push({ guest, idx });
+        }
+      });
+
+      el.guestCountBadge.textContent = query
+        ? `${visibleEntries.length}/${state.guests.length} khách`
+        : `${state.guests.length} khách`;
       el.exportExcelBtn.disabled = state.guests.length === 0;
+      el.aiAuditBtn.disabled = state.guests.length === 0 || state.isAssistantBusy;
+      el.undoTableBtn.classList.toggle('hidden', state.historyStack.length === 0);
       el.guestsTableBody.innerHTML = '';
 
       const dupIndices = findDuplicateIndices();
@@ -2273,36 +3532,50 @@ ${rules.join('\n')}`;
             </td>
           </tr>
         `;
-        if (window.lucide) lucide.createIcons();
+        if (window.lucide) lucide.createIcons({ nodes: [el.guestsTableBody] });
         return;
       }
 
-      state.guests.forEach((guest, idx) => {
+      if (visibleEntries.length === 0) {
+        el.guestsTableBody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-10 px-4 text-center text-slate-400 dark:text-slate-500 text-xs">
+              Không tìm thấy khách hàng nào khớp với từ khóa "<strong>${escapeHtml(query)}</strong>".
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      const editableCols = [
+        { key: 'fullName',  placeholder: 'NGUYEN VAN A' },
+        { key: 'gender',    type: 'select', options: ['', 'Male', 'Female'] },
+        { key: 'dob',       placeholder: 'dd/MM/yyyy' },
+        { key: 'passport',  placeholder: 'Số hộ chiếu' },
+        { key: 'dateIssue', placeholder: 'dd/MM/yyyy' },
+        { key: 'visaValid', placeholder: 'dd/MM/yyyy' },
+        { key: 'national',  placeholder: 'PHILIPPINE' },
+      ];
+
+      visibleEntries.forEach(({ guest, idx }) => {
         const isDup = dupIndices.has(idx);
+        const isHighlighted = state.highlightedRows.has(idx);
         const tr = document.createElement('tr');
-        tr.className = isDup
-          ? 'bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition'
-          : 'hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition';
+        tr.setAttribute('data-guest-idx', String(idx));
+        tr.className = getRowVisualClass(isDup, isHighlighted);
 
         // STT
         const tdStt = document.createElement('td');
         tdStt.className = 'py-2 px-3 text-center font-semibold text-slate-500 dark:text-slate-400';
         tdStt.innerHTML = isDup
           ? `<span>${idx + 1}</span><span class="block text-[10px] font-bold text-amber-600 dark:text-amber-400">Trùng</span>`
-          : String(idx + 1);
+          : (isHighlighted
+            ? `<span>${idx + 1}</span><span class="block text-[10px] font-bold text-indigo-600 dark:text-indigo-400">AI</span>`
+            : String(idx + 1));
         tr.appendChild(tdStt);
 
         // 7 Editable Fields
-        const editableCols = [
-          { key: 'fullName',  placeholder: 'NGUYEN VAN A' },
-          { key: 'gender',    type: 'select', options: ['', 'Male', 'Female'] },
-          { key: 'dob',       placeholder: 'dd/MM/yyyy' },
-          { key: 'passport',  placeholder: 'Số hộ chiếu' },
-          { key: 'dateIssue', placeholder: 'dd/MM/yyyy' },
-          { key: 'visaValid', placeholder: 'dd/MM/yyyy' },
-          { key: 'national',  placeholder: 'PHILIPPINE' },
-        ];
-
         editableCols.forEach(col => {
           const td = document.createElement('td');
           td.className = 'py-1.5 px-2';
@@ -2331,20 +3604,20 @@ ${rules.join('\n')}`;
             inp.addEventListener('input', () => {
               state.guests[idx][col.key] = inp.value;
             });
-            if (col.key === 'national') {
-              inp.addEventListener('blur', () => {
-                const norm = normalizeNational(inp.value);
-                if (norm !== inp.value) {
-                  inp.value = norm;
-                  state.guests[idx].national = norm;
-                }
-              });
-            }
-            if (col.key === 'fullName' || col.key === 'dob' || col.key === 'passport') {
-              inp.addEventListener('change', () => {
-                renderGuestsTable();
-              });
-            }
+            inp.addEventListener('blur', () => {
+              let val = inp.value;
+              if (col.key === 'national') val = normalizeNational(val);
+              else if (col.key === 'dob' || col.key === 'dateIssue' || col.key === 'visaValid') val = normalizeDate(val);
+              else if (col.key === 'fullName' || col.key === 'passport') val = String(val || '').trim().toUpperCase();
+
+              if (val !== inp.value) {
+                inp.value = val;
+                state.guests[idx][col.key] = val;
+              }
+              if (col.key === 'fullName' || col.key === 'dob' || col.key === 'passport') {
+                refreshDuplicateAndHighlightUI();
+              }
+            });
             td.appendChild(inp);
           }
           tr.appendChild(td);
@@ -2366,21 +3639,31 @@ ${rules.join('\n')}`;
         delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition';
         delBtn.innerHTML = '<i data-lucide="x" class="w-4 h-4"></i>';
         delBtn.addEventListener('click', () => {
+          pushTableHistory();
           state.guests.splice(idx, 1);
+          state.highlightedRows.clear();
+          el.aiClearHighlightBtn.classList.add('hidden');
+          if (state.auditIssues.length > 0) {
+            state.auditIssues = [];
+            renderAuditResults();
+          }
           renderGuestsTable();
         });
         tdDel.appendChild(delBtn);
         tr.appendChild(tdDel);
 
-        el.guestsTableBody.appendChild(tr);
+        fragment.appendChild(tr);
       });
 
-      if (window.lucide) lucide.createIcons();
+      el.guestsTableBody.appendChild(fragment);
+      if (window.lucide) lucide.createIcons({ nodes: [el.guestsTableBody] });
     }
 
     // =========================================================================
     // EXPORT EXCEL (PRESERVE 100% ORIGINAL OOXML TEMPLATE USING JSZIP)
     // =========================================================================
+    let lastExportObjectUrl = null;
+
     async function exportToExcel() {
       if (state.guests.length === 0) {
         showToast('Chưa có dữ liệu khách để xuất file Excel.', 'warning');
@@ -2401,14 +3684,51 @@ ${rules.join('\n')}`;
           outFilename = `GuestList_TongHop_${today}.xlsx`;
         }
 
+        // Nếu chạy ở ngữ cảnh bảo mật (http://localhost / https://) và trình duyệt hỗ trợ, cho phép chọn nơi lưu trực tiếp
+        if (window.isSecureContext && typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: outFilename,
+              types: [{
+                description: 'Excel Workbook (.xlsx)',
+                accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] },
+              }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(outBlob);
+            await writable.close();
+            showToast(`Đã lưu file "${handle.name || outFilename}" thành công!`, 'success');
+            return;
+          } catch (pickerErr) {
+            if (pickerErr && pickerErr.name === 'AbortError') {
+              return; // Người dùng bấm hủy hộp thoại lưu
+            }
+            // Nếu API bị chặn bởi chính sách trình duyệt -> rơi xuống phương thức tải truyền thống bên dưới
+          }
+        }
+
+        if (lastExportObjectUrl) {
+          URL.revokeObjectURL(lastExportObjectUrl);
+          lastExportObjectUrl = null;
+        }
+
         const url = URL.createObjectURL(outBlob);
+        lastExportObjectUrl = url;
+
         const a = document.createElement('a');
         a.href = url;
         a.download = outFilename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        // Giữ URL đủ lâu (60s) để tránh trình duyệt/SmartScreen bị ngắt khi đang quét & ghi file từ file://
+        setTimeout(() => {
+          if (lastExportObjectUrl === url) {
+            URL.revokeObjectURL(url);
+            lastExportObjectUrl = null;
+          }
+        }, 60000);
 
         showToast(`Đã xuất file "${outFilename}" thành công!`, 'success');
       } catch (err) {
